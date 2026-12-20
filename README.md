@@ -9,7 +9,7 @@ Un **grand écran** facultatif (télé, ordinateur) peut afficher le salon : ouv
 
 | Jeu | En bref |
 |---|---|
-| 🏎️ Le Grand Prix | Course de karts vue de dessus, en vertical, avec les pouces ; objets à lancer (huile, fusée, guêpe, turbo, bouclier) ; 3 circuits |
+| 🏎️ Le Grand Prix | Course de karts en 3D, en vertical : volant à gauche, gaz, frein/marche arrière et objet à droite ; caméra derrière le kart ou dans le kart ; objets à lancer (huile, fusée, guêpe, turbo, bouclier) ; 3 circuits ; le grand écran montre tout le circuit vu du dessus |
 | 🖼️ Le Dessin qui voyage | Une phrase devient un dessin, qui devient une phrase… |
 | ⚡ Le Quiz éclair | Questions à choix, juste et vite |
 | 👉 Qui de nous ? | Vote pour le joueur qui correspond le mieux |
@@ -37,7 +37,7 @@ Chaque jeu rapporte des points au **tournoi de la soirée** (10, 8, 6, 5, 4, 3, 
 
 ```sh
 npm install
-npm start            # http://localhost:8080
+npm start            # http://localhost:8080 (construit d'abord vendor/trois.js, le moteur 3D)
 ```
 
 Avec Docker : `docker compose up -d --build` → http://127.0.0.1:3017
@@ -45,6 +45,7 @@ Avec Docker : `docker compose up -d --build` → http://127.0.0.1:3017
 ## Tests
 
 - `npm test` : 20 joueurs robots jouent aux 19 jeux de bout en bout contre le vrai serveur (mettre `TABLEE_ECHELLE=0.2` pour accélérer les minuteries).
+- `tests/ui/kart.mjs` : essai du Grand Prix en 3D (gaz, volant, changement de caméra), avec captures.
 - `tests/ui/parcours.mjs` : parcours navigateur (Playwright) avec 4 téléphones et un grand écran ; viser un serveur déjà lancé (variable `BASE`, par défaut http://127.0.0.1:18100/).
 
 ## Organisation du code
@@ -55,5 +56,6 @@ Avec Docker : `docker compose up -d --build` → http://127.0.0.1:3017
 - `serveur/contenus/` : questions, mots, phrases, par ambiance.
 - `public/` : l'application (sans outil de construction), `public/jeux/` un module par jeu.
 - `public/outils/circuits.js` : les circuits du Grand Prix, partagés par le serveur et le client.
+- `public/jeux/kart3d.js` : la vue 3D du pilote (Three.js, réduit par `npm run construire` dans `vendor/trois.js`, non versionné).
 
 Voir aussi `DECISIONS.md` et `CHANGELOG.md`.

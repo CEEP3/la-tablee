@@ -245,16 +245,36 @@ label { display: block; font-weight: 700; margin-bottom: 8px; }
 .kart .hud { position: absolute; top: calc(52px + env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; font-weight: 900; text-shadow: 0 2px 3px #000; }
 .kart .place { font-size: 2.6rem; line-height: 1; }
 .kart .tour { font-size: 1.1rem; background: rgba(0, 0, 0, 0.4); padding: 4px 10px; border-radius: 99px; }
-.kart .objet { position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: 92px; height: 92px; border-radius: 50%; font-size: 3rem; background: rgba(255, 255, 255, 0.85); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3); pointer-events: auto; }
-.kart .objet.vide { opacity: 0.35; }
+.kart .objet { width: 74px; height: 74px; border-radius: 50%; font-size: 2.4rem; background: rgba(255, 255, 255, 0.88); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3); pointer-events: auto; grid-column: 1 / 3; justify-self: center; touch-action: none; }
+.kart .objet.vide { opacity: 0.4; }
 .kart .objet.roule { animation: roule 0.1s infinite; }
 @keyframes roule { 50% { transform: translateX(-50%) scale(1.08); } }
-.kart .aide { position: absolute; bottom: calc(130px + env(safe-area-inset-bottom)); left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 16px; pointer-events: none; font-size: 2.4rem; opacity: 0.45; }
-.kart .annonce { position: absolute; top: 38%; left: 0; right: 0; text-align: center; font-size: 4rem; font-weight: 900; color: var(--jaune); text-shadow: 0 4px 0 var(--rose), 0 0 20px #000; pointer-events: none; }
-.kart .zone { position: absolute; bottom: 0; top: 30%; width: 50%; }
-.kart .zone.gauche { left: 0; }
-.kart .zone.droite { right: 0; }
-.kart .zone.appui { background: radial-gradient(circle at 50% 80%, rgba(255, 255, 255, 0.12), transparent 70%); }
+.kart .annonce { position: absolute; top: 30%; left: 0; right: 0; text-align: center; font-size: 4rem; font-weight: 900; color: var(--jaune); text-shadow: 0 4px 0 var(--rose), 0 0 20px #000; pointer-events: none; }
+/* Vue 3D du pilote */
+.kart canvas.vue3d { position: absolute; inset: 0; }
+.kart.en-3d > canvas:not(.vue3d):not(.mini-carte) { display: none; }
+.kart canvas.mini-carte { position: absolute; left: 8px; top: calc(108px + env(safe-area-inset-top)); width: 96px; height: 96px; pointer-events: none; }
+.kart .camera { position: absolute; left: 50%; top: calc(54px + env(safe-area-inset-top)); transform: translateX(-50%); width: 52px; height: 52px; border-radius: 50%; font-size: 1.6rem; background: rgba(0, 0, 0, 0.4); color: #fff; border: 2px solid rgba(255, 255, 255, 0.5); }
+.kart .zone-volant { position: absolute; left: 0; bottom: 0; width: 55%; height: 44%; touch-action: none; }
+.kart .zone-volant .legende { position: absolute; left: 0; right: 0; bottom: calc(10px + env(safe-area-inset-bottom)); text-align: center; font-weight: 800; font-size: 0.9rem; opacity: 0.7; text-shadow: 0 2px 3px #000; pointer-events: none; }
+.kart .volant-bouton { position: absolute; left: 50%; top: 58%; width: 118px; height: 118px; margin: -59px 0 0 -59px; border-radius: 50%; background: rgba(0, 0, 0, 0.22); border: 3px solid rgba(255, 255, 255, 0.45); pointer-events: none; transition: opacity 0.2s; opacity: 0.75; }
+.kart .zone-volant.appui .volant-bouton { opacity: 1; background: rgba(0, 0, 0, 0.35); }
+.kart .volant-dessin { position: absolute; inset: 10px; border-radius: 50%; border: 9px solid #2b2b2b; box-shadow: inset 0 0 0 2px #555, 0 0 0 2px #555; }
+.kart .volant-dessin::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 10px; margin-top: -5px; background: #2b2b2b; }
+.kart .volant-dessin::after { content: ''; position: absolute; left: 50%; top: 50%; bottom: 0; width: 10px; margin-left: -5px; background: #2b2b2b; }
+.kart .volant-dessin { background: radial-gradient(circle, #ffd23f 0 12px, transparent 13px); }
+.kart .volant-cockpit { display: none; position: absolute; left: 50%; bottom: -150px; width: 270px; height: 270px; margin-left: -135px; pointer-events: none; }
+.kart.cockpit .volant-cockpit { display: block; }
+.kart .volant-cockpit .volant-dessin { inset: 0; border-width: 26px; border-color: #1d1d1d; box-shadow: 0 0 0 3px #444, inset 0 0 0 3px #444; background: radial-gradient(circle, #e63946 0 30px, transparent 31px); }
+.kart .volant-cockpit .volant-dessin::before, .kart .volant-cockpit .volant-dessin::after { background: #1d1d1d; height: 22px; margin-top: -11px; }
+.kart .volant-cockpit .volant-dessin::after { width: 22px; height: auto; margin-top: 0; margin-left: -11px; }
+.kart .zone-droite { position: absolute; right: 10px; bottom: calc(14px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto auto; gap: 12px 10px; align-items: end; }
+.kart .pedale { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 22px; color: #fff; font-weight: 900; border: 3px solid rgba(255, 255, 255, 0.7); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); touch-action: none; -webkit-touch-callout: none; }
+.kart .pedale b { font-size: 1.6rem; line-height: 1; }
+.kart .pedale span { font-size: 0.85rem; }
+.kart .pedale.gaz { width: 92px; height: 128px; background: rgba(46, 184, 92, 0.82); }
+.kart .pedale.frein { width: 76px; height: 92px; background: rgba(230, 57, 70, 0.8); }
+.kart .pedale.appui { transform: translateY(4px) scale(0.96); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); filter: brightness(1.2); }
 .kart .classement-live { position: absolute; right: 8px; top: calc(110px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 2px; pointer-events: none; font-size: 0.85rem; }
 .kart .classement-live div { background: rgba(0, 0, 0, 0.45); padding: 1px 8px; border-radius: 99px; }
 .grand-ecran .kart .classement-live { font-size: 1.6rem; }
@@ -279,3 +299,6 @@ label { display: block; font-weight: 700; margin-bottom: 8px; }
 @media (min-width: 900px) {
   .choix { grid-template-columns: 1fr 1fr; }
 }
+.kart:not(.en-3d) canvas.mini-carte { display: none; }
+.kart.cockpit .volant-bouton .volant-dessin { display: none; }
+.kart.cockpit .volant-bouton { width: 70px; height: 70px; margin: -35px 0 0 -35px; }

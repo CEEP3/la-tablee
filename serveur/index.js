@@ -5,6 +5,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { gzipSync } from 'node:zlib';
 import { WebSocketServer } from 'ws';
 import { Salons } from './salons.js';
 import { LISTE_JEUX } from './jeux/index.js';
@@ -15,6 +16,7 @@ const PORT = Number(process.env.PORT) || 8080;
 const require = createRequire(import.meta.url);
 const FICHIERS_EN_PLUS = {
   '/vendor/qrcode.js': require.resolve('qrcode-generator/qrcode.js'),
+  '/vendor/trois.js': path.resolve(ici, '..', 'vendor', 'trois.js'), // construit par `npm run construire`
 };
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -26,6 +28,9 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
 };
+
+const COMPRESSIBLES = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest']);
+const compresses = new Map(); // chemin -> { etag, gz } : chaque fichier n'est compressé qu'une fois
 
 const salons = new Salons();
 const CATALOGUE = JSON.stringify(LISTE_JEUX.map((j) => j.infos));
@@ -77,7 +82,19 @@ async function servirFichier(req, res) {
       res.writeHead(304, entetes).end();
       return;
     }
-    const contenu = await readFile(chemin);
+    let contenu = await readFile(chemin);
+    if (COMPRESSIBLES.has(path.extname(chemin)) && contenu.length > 1024) {
+      entetes.Vary = 'Accept-Encoding';
+      if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+        let c = compresses.get(chemin);
+        if (!c || c.etag !== etag) {
+          c = { etag, gz: gzipSync(contenu, { level: 9 }) };
+          compresses.set(chemin, c);
+        }
+        contenu = c.gz;
+        entetes['Content-Encoding'] = 'gzip';
+      }
+    }
     res.writeHead(200, entetes);
     res.end(req.method === 'HEAD' ? undefined : contenu);
   } catch {

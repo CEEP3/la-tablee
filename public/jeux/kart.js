@@ -1,12 +1,18 @@
-// Le Grand Prix (écran) : course de karts vue du dessus, en portrait.
+// Le Grand Prix : course de karts.
+// Sur le téléphone du pilote : vue 3D derrière le kart (ou dans le kart), volant à gauche, pédales et objet à droite.
+// Sur le grand écran (et si le téléphone ne sait pas faire de 3D) : vue du dessus.
 // Le téléphone simule son propre kart (physique, tours, objets reçus) et envoie sa position ~12 fois par seconde.
 // Les autres karts arrivent par le serveur et sont lissés à l'affichage.
 import { el, toast } from '../outils/ui.js';
 import { circuitParId, construire, plusProche, PAS } from '../outils/circuits.js';
+import { vue3D } from './kart3d.js';
 
 const VMAX = 340;
 const ACCEL = 300;
 const FREIN = 560;
+const VRECUL = 110;
+const ROULE = 150; // ralentissement quand on lâche l'accélérateur
+const COURSE_VOLANT = 55; // pixels de glissement du pouce pour braquer à fond
 const VHERBE = 150;
 const VIRAGE = 2.8;
 const LONG = 34;
@@ -43,7 +49,12 @@ export function creer(racine, api0) {
   let camA = -Math.PI / 2;
   let dernierEnvoi = 0;
   let annonceFin = 0;
-  const commandes = { g: false, d: false, clavierG: false, clavierD: false, frein: false };
+  const commandes = { volant: 0, gaz: false, frein: false, clavierG: false, clavierD: false, clavierH: false, clavierB: false };
+  let braquage = 0;
+  let trois = null;
+  let canvas3d = null;
+  let mode = localStorage.getItem('tablee:kart-camera') === 'cockpit' ? 'cockpit' : 'derriere';
+  let mini = null;
   const autres = new Map();
   const projectiles = new Map();
   const boitesLocales = new Map(); // i -> prise jusqu'à (prévision locale)
@@ -68,18 +79,40 @@ export function creer(racine, api0) {
     dom.tour = el('div', { class: 'tour' });
     dom.annonce = el('div', { class: 'annonce' });
     dom.classement = el('div', { class: 'classement-live' });
-    const zoneG = el('div', { class: 'zone gauche' });
-    const zoneD = el('div', { class: 'zone droite' });
-    dom.objet = el('button', { class: 'objet vide', 'aria-label': 'Utiliser l’objet' }, '❔');
+    dom.objet = el('button', { class: 'objet vide', 'aria-label': 'Lancer l’objet' }, '❔');
     const conteneur = el('div', { class: 'kart' }, canvas, el('div', { class: 'hud' }, dom.place, dom.tour), dom.classement, dom.annonce);
     if (participant()) {
-      conteneur.append(zoneG, zoneD, el('div', { class: 'aide' }, el('span', {}, '⟲'), el('span', {}, '⟳')), dom.objet);
-      brancherZone(zoneG, 'g');
-      brancherZone(zoneD, 'd');
+      canvas3d = el('canvas', { class: 'vue3d' });
+      mini = el('canvas', { class: 'mini-carte' });
+      dom.bouton = el('div', { class: 'volant-bouton' }, el('div', { class: 'volant-dessin' }));
+      const zoneVolant = el('div', { class: 'zone-volant' }, dom.bouton, el('span', { class: 'legende' }, '◀ Tourner ▶'));
+      dom.gaz = el('button', { class: 'pedale gaz', 'aria-label': 'Accélérer' }, el('b', {}, '▲'), el('span', {}, 'Gaz'));
+      dom.frein = el('button', { class: 'pedale frein', 'aria-label': 'Freiner ou reculer' }, el('b', {}, '▼'), el('span', {}, 'Frein'));
+      dom.camera = el('button', { class: 'camera', 'aria-label': 'Changer de caméra' }, mode === 'cockpit' ? '👀' : '🎥');
+      dom.volantCockpit = el('div', { class: 'volant-cockpit' }, el('div', { class: 'volant-dessin' }));
+      conteneur.prepend(canvas3d);
+      conteneur.append(mini, dom.volantCockpit, zoneVolant, el('div', { class: 'zone-droite' }, dom.objet, dom.frein, dom.gaz), dom.camera);
+      conteneur.classList.toggle('cockpit', mode === 'cockpit');
+      brancherVolant(zoneVolant);
+      brancherBouton(dom.gaz, 'gaz');
+      brancherBouton(dom.frein, 'frein');
       dom.objet.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
         utiliserObjet();
+      });
+      dom.camera.addEventListener('click', () => {
+        mode = mode === 'cockpit' ? 'derriere' : 'cockpit';
+        localStorage.setItem('tablee:kart-camera', mode);
+        dom.camera.textContent = mode === 'cockpit' ? '👀' : '🎥';
+        conteneur.classList.toggle('cockpit', mode === 'cockpit');
+        toast(mode === 'cockpit' ? '👀 Vue dans le kart' : '🎥 Vue derrière le kart', 1200);
+      });
+      vue3D(canvas3d, c, infosCoureur).then((v3) => {
+        if (!v3 || !raf) return;
+        trois = v3;
+        conteneur.classList.add('en-3d');
+        redimensionner();
       });
       const g0 = c.grille[v.grille[api.moi]] || c.grille[0];
       Object.assign(moi, { x: g0.x, y: g0.y, a: g0.a, vx: 0, vy: 0, idx: g0.k, tours: 0, cp: 0, parti: false, spin: 0, turbo: 0, bouclier: 0, objet: v.monObjet || null, arrive: false, prog: (g0.k - c.n) / c.n });
@@ -94,32 +127,73 @@ export function creer(racine, api0) {
     raf = requestAnimationFrame(boucle);
   }
 
-  function brancherZone(zone, cote) {
-    const actifs = new Set();
-    const maj = () => {
-      commandes[cote] = actifs.size > 0;
-      zone.classList.toggle('appui', actifs.size > 0);
+  // Volant : on pose le pouce n'importe où à gauche, puis on le glisse à gauche ou à droite.
+  function brancherVolant(zone) {
+    let doigt = null;
+    let x0 = 0;
+    const lacher = (e) => {
+      if (e.pointerId !== doigt) return;
+      doigt = null;
+      commandes.volant = 0;
+      zone.classList.remove('appui');
+      dom.bouton.style.transform = '';
     };
     zone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      if (doigt !== null) return;
+      doigt = e.pointerId;
       zone.setPointerCapture?.(e.pointerId);
+      x0 = e.clientX;
+      zone.classList.add('appui');
+      const r = zone.getBoundingClientRect();
+      dom.bouton.style.left = `${e.clientX - r.left}px`;
+      dom.bouton.style.top = `${e.clientY - r.top}px`;
+    });
+    zone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== doigt) return;
+      let dx = e.clientX - x0;
+      // Le point de départ suit le pouce s'il dépasse la course : on peut repartir dans l'autre sens tout de suite.
+      if (dx > COURSE_VOLANT) {
+        x0 = e.clientX - COURSE_VOLANT;
+        dx = COURSE_VOLANT;
+      } else if (dx < -COURSE_VOLANT) {
+        x0 = e.clientX + COURSE_VOLANT;
+        dx = -COURSE_VOLANT;
+      }
+      commandes.volant = dx / COURSE_VOLANT;
+    });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, lacher);
+  }
+
+  function brancherBouton(bouton, cle) {
+    const actifs = new Set();
+    const maj = () => {
+      commandes[cle] = actifs.size > 0;
+      bouton.classList.toggle('appui', actifs.size > 0);
+    };
+    bouton.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      bouton.setPointerCapture?.(e.pointerId);
       actifs.add(e.pointerId);
       maj();
+      if (cle === 'gaz') api.vibrer?.(8);
     });
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      zone.addEventListener(t, (e) => {
+      bouton.addEventListener(t, (e) => {
         actifs.delete(e.pointerId);
         maj();
       });
     }
+    bouton.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   function clavier(e) {
     const bas = e.type === 'keydown';
     if (e.key === 'ArrowLeft') commandes.clavierG = bas;
     else if (e.key === 'ArrowRight') commandes.clavierD = bas;
-    else if (e.key === 'ArrowDown') commandes.frein = bas;
-    else if ((e.key === ' ' || e.key === 'ArrowUp') && bas) utiliserObjet();
+    else if (e.key === 'ArrowUp') commandes.clavierH = bas;
+    else if (e.key === 'ArrowDown') commandes.clavierB = bas;
+    else if (e.key === ' ' && bas) utiliserObjet();
     else return;
     e.preventDefault();
   }
@@ -131,6 +205,11 @@ export function creer(racine, api0) {
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     canvas.style.height = H + 'px';
+    if (trois) trois.redimensionner(W, H);
+    if (mini) {
+      mini.width = 96 * dpr;
+      mini.height = 96 * dpr;
+    }
   }
 
   // ——— Objets ———
@@ -236,15 +315,20 @@ export function creer(racine, api0) {
       moi.a += 11 * dt;
       avant *= Math.max(0, 1 - 3 * dt);
     } else if (enCourse || moi.arrive) {
-      const gauche = commandes.g || commandes.clavierG;
-      const droite = commandes.d || commandes.clavierD;
-      const frein = (gauche && droite) || commandes.frein;
-      const dir = frein ? 0 : (droite ? 1 : 0) - (gauche ? 1 : 0);
+      const voulu = Math.max(-1, Math.min(1, commandes.volant + (commandes.clavierD ? 1 : 0) - (commandes.clavierG ? 1 : 0)));
+      braquage += (voulu - braquage) * Math.min(1, dt * 12);
+      const gaz = commandes.gaz || commandes.clavierH || moi.turbo > 0;
+      const frein = (commandes.frein || commandes.clavierB) && !gaz;
       if (moi.arrive) avant *= Math.max(0, 1 - 1.2 * dt);
-      else if (frein) avant = Math.max(0, avant - FREIN * dt);
-      else if (avant < vmax) avant = Math.min(vmax, avant + ACCEL * dt);
-      else avant = Math.max(vmax, avant - 420 * dt);
-      moi.a += dir * VIRAGE * dt * Math.max(0.3, Math.min(1, Math.abs(avant) / 160));
+      else if (frein) avant = avant > 5 ? Math.max(0, avant - FREIN * dt) : Math.max(-VRECUL, avant - 200 * dt);
+      else if (gaz) {
+        if (avant < 0) avant = Math.min(0, avant + FREIN * dt);
+        else if (avant < vmax) avant = Math.min(vmax, avant + ACCEL * dt);
+        else avant = Math.max(vmax, avant - 420 * dt);
+      } else if (avant > vmax) avant = Math.max(vmax, avant - 420 * dt);
+      else avant -= Math.sign(avant) * Math.min(Math.abs(avant), ROULE * dt);
+      // On braque moins à l'arrêt, et le volant s'inverse en marche arrière comme une vraie voiture.
+      moi.a += braquage * VIRAGE * dt * Math.min(1, Math.abs(avant) / 110) * Math.sign(avant);
     } else {
       avant = 0;
     }
@@ -382,7 +466,12 @@ export function creer(racine, api0) {
         dom.annonce.dataset.compte = '';
         dom.annonce.textContent = '';
       }
-      dessiner(dt);
+      if (trois && participant()) {
+        trois.rendre({ moi, moiId: api.moi, autres, projectiles, boiteVisible, mode, braquage, dt });
+        dessinerMini();
+        dom.volantCockpit.firstChild.style.transform = `rotate(${braquage * 100}deg)`;
+        dom.bouton.firstChild.style.transform = `rotate(${braquage * 100}deg)`;
+      } else dessiner(dt);
       hud();
     }
     raf = requestAnimationFrame(boucle);
@@ -511,7 +600,7 @@ export function creer(racine, api0) {
     const maintenant = api.maintenant();
     const tourne = (performance.now() / 600) % (Math.PI * 2);
     c.boites.forEach((b, i) => {
-      if ((boitesServeur[i] || 0) > maintenant || (boitesLocales.get(i) || 0) > maintenant) return;
+      if (!boiteVisible(i)) return;
       g.save();
       g.translate(b.x, b.y);
       g.rotate(tourne);
@@ -555,6 +644,43 @@ export function creer(racine, api0) {
 
     // Mini-carte (pour le pilote)
     if (participant()) miniCarte();
+  }
+
+  function boiteVisible(i) {
+    const maintenant = api.maintenant();
+    return (boitesServeur[i] || 0) <= maintenant && (boitesLocales.get(i) || 0) <= maintenant;
+  }
+
+  // Mini-carte de la vue 3D, sur son propre petit canevas.
+  function dessinerMini() {
+    const m = mini.getContext('2d');
+    const cadre = c.cadre;
+    const t = mini.width;
+    m.setTransform(1, 0, 0, 1, 0, 0);
+    m.clearRect(0, 0, t, t);
+    const k = (t * 0.92) / Math.max(cadre.maxX - cadre.minX, cadre.maxY - cadre.minY);
+    const ox = (t - (cadre.maxX - cadre.minX) * k) / 2 - cadre.minX * k;
+    const oy = (t - (cadre.maxY - cadre.minY) * k) / 2 - cadre.minY * k;
+    m.setTransform(k, 0, 0, k, ox, oy);
+    m.strokeStyle = 'rgba(0,0,0,0.45)';
+    m.lineWidth = 9 / k;
+    m.stroke(piste);
+    m.strokeStyle = '#fff';
+    m.lineWidth = 4 / k;
+    m.stroke(piste);
+    for (const [id, o] of autres) {
+      m.fillStyle = infosCoureur(id).couleur;
+      m.beginPath();
+      m.arc(o.x, o.y, 4 / k, 0, Math.PI * 2);
+      m.fill();
+    }
+    m.fillStyle = '#ffd23f';
+    m.strokeStyle = '#000';
+    m.lineWidth = 1.5 / k;
+    m.beginPath();
+    m.arc(moi.x, moi.y, 6 / k, 0, Math.PI * 2);
+    m.fill();
+    m.stroke();
   }
 
   function dessinerDroit(x, y, rotation, f) {
@@ -643,6 +769,8 @@ export function creer(racine, api0) {
   return {
     detruire() {
       cancelAnimationFrame(raf);
+      raf = null;
+      trois?.detruire();
       window.removeEventListener('resize', redimensionner);
       window.removeEventListener('keydown', clavier);
       window.removeEventListener('keyup', clavier);

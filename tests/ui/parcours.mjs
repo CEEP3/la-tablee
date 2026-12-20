@@ -85,13 +85,12 @@ for (const jeu of catalogue) {
   }
   if (jeu.id === 'kart') {
     await pause(5500);
-    const z = await joueurs[1].$('.zone.droite');
-    const bb = await z.boundingBox();
-    await joueurs[1].mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    const gaz = await (await joueurs[1].$('.pedale.gaz')).boundingBox();
+    await joueurs[1].mouse.move(gaz.x + gaz.width / 2, gaz.y + gaz.height / 2);
     await joueurs[1].mouse.down();
-    await pause(1500);
+    await pause(2500);
     await joueurs[1].mouse.up();
-    await pause(1500);
+    await pause(500);
   }
   if (jeu.id === 'dessin-voyage') {
     for (const p of joueurs) {

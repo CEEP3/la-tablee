@@ -5,7 +5,9 @@ FROM node:22-alpine
 ENV NODE_ENV=production PORT=8080
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+COPY construire ./construire
+# Le moteur 3D du Grand Prix (Three.js) est réduit à ce qui sert, puis les outils de construction sont retirés.
+RUN npm ci --include=dev --no-audit --no-fund && npm run construire && npm prune --omit=dev && npm cache clean --force
 COPY serveur ./serveur
 COPY public ./public
 USER node
