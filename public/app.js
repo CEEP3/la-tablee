@@ -1,5 +1,5 @@
 // La Tablée : l'application des téléphones (et du grand écran).
-import { el, vider, reglerHorloge, maintenant, chrono, avatar, joueurBadge, toast, vibrer } from './outils/ui.js';
+import { el, vider, reglerHorloge, maintenant, chrono, avatar, joueurBadge, toast, vibrer, formaterNombre } from './outils/ui.js';
 import { son, sonActif, basculerSon } from './outils/sons.js';
 import { CIRCUITS } from './outils/circuits.js';
 
@@ -293,7 +293,7 @@ function ecranAccueil() {
       'main',
       { class: 'accueil' },
       el('h1', { class: 'titre' }, 'La Tablée'),
-      el('p', { class: 'sous-titre' }, 'Des mini-jeux à plusieurs, chacun sur son téléphone : dessins, courses de karts, quiz, bluff… jusqu’à 20 joueurs.'),
+      el('p', { class: 'sous-titre' }, 'Des mini-jeux à plusieurs, chacun sur son téléphone : dessins, karts, quiz, bluff, et une salle d’arcade (bowling, fléchettes, flipper, billard…). De 1 à 20 joueurs.'),
       el('section', { class: 'carte' }, el('label', {}, 'Qui es-tu ?'), pseudo, grille),
       el(
         'section',
@@ -547,11 +547,43 @@ function ficheJeu(j, hote) {
       ),
     );
   }
+  if (j.arcade) {
+    options.longueur = 'normal';
+    reglages = el(
+      'div',
+      {},
+      el('h3', {}, 'Durée de la partie'),
+      el(
+        'div',
+        { class: 'circuits' },
+        [
+          ['court', '⚡ Courte', 'Pour enchaîner les jeux'],
+          ['normal', '🙂 Normale', ''],
+          ['long', '🏆 Longue', 'Pour les vrais champions'],
+        ].map(([id, nom, texte]) =>
+          el(
+            'button',
+            {
+              class: 'circuit' + (id === 'normal' ? ' choisi' : ''),
+              onclick: (ev) => {
+                options.longueur = id;
+                fond.querySelectorAll('.circuit').forEach((b) => b.classList.remove('choisi'));
+                ev.currentTarget.classList.add('choisi');
+              },
+            },
+            el('b', {}, nom),
+            texte ? el('span', { class: 'petit' }, texte) : null,
+          ),
+        ),
+      ),
+    );
+  }
   fond.append(
     el(
       'div',
       { class: 'feuille' },
       el('div', { class: 'centre' }, el('div', { class: 'tres-gros' }, j.emoji), el('h2', {}, j.nom)),
+      j.arcade ? el('p', { class: 'petit' }, '🕹️ Tout le monde joue en même temps, chacun sur son téléphone, de 1 à 20 joueurs. Le meilleur score gagne.') : null,
       el('p', {}, j.regle),
       el('p', { class: 'petit' }, `⏱ ${j.duree}` + (j.min > 1 ? ` · à partir de ${j.min} joueurs` : '')),
       hote ? reglages : null,
@@ -589,6 +621,7 @@ async function ecranJeu() {
   }
   if (changerVue('jeu-' + j.id)) {
     fermerJeu();
+    if (infos.pleinEcran) app.classList.add('plein-ecran');
     const racine = el('div', { class: 'jeu-racine' });
     const barre = el(
       'div',
@@ -695,7 +728,7 @@ function ecranResultats() {
         el(
           'ol',
           { class: 'scores' },
-          lignes.map((l) => el('li', { class: l.id === S.moi ? 'moi' : '' }, el('span', { class: 'rang' }, `${l.rang}`), joueurBadge(joueur(l.id), { petit: true }), el('span', { class: 'pts' }, `+${l.gain} 🏆`))),
+          lignes.map((l) => el('li', { class: l.id === S.moi ? 'moi' : '' }, el('span', { class: 'rang' }, `${l.rang}`), joueurBadge(joueur(l.id), { petit: true }), r.details?.arcade ? el('span', { class: 'petit' }, `${formaterNombre(l.score)} ${r.unite}`) : null, el('span', { class: 'pts' }, `+${l.gain} 🏆`))),
         ),
       ),
       details,

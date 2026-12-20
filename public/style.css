@@ -237,9 +237,9 @@ label { display: block; font-weight: 700; margin-bottom: 8px; }
 .reglette .pion { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 1.3rem; }
 
 /* Le Grand Prix */
-.vue-jeu-kart #app, #app.vue-jeu-kart { padding: 0; max-width: none; }
-.vue-jeu-kart .barre-jeu { position: fixed; top: 0; left: 0; right: 0; z-index: 5; padding-left: 10px; padding-right: 10px; pointer-events: none; text-shadow: 0 2px 3px #000; }
-.vue-jeu-kart .barre-jeu button { pointer-events: auto; }
+.plein-ecran #app, #app.plein-ecran { padding: 0; max-width: none; }
+.plein-ecran .barre-jeu { position: fixed; top: 0; left: 0; right: 0; z-index: 5; padding-left: 10px; padding-right: 10px; pointer-events: none; text-shadow: 0 2px 3px #000; }
+.plein-ecran .barre-jeu button { pointer-events: auto; }
 .kart { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: #222; }
 .kart canvas { display: block; width: 100%; height: 100%; }
 .kart .hud { position: absolute; top: calc(52px + env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; font-weight: 900; text-shadow: 0 2px 3px #000; }
@@ -302,3 +302,24 @@ label { display: block; font-weight: 700; margin-bottom: 8px; }
 .kart:not(.en-3d) canvas.mini-carte { display: none; }
 .kart.cockpit .volant-bouton .volant-dessin { display: none; }
 .kart.cockpit .volant-bouton { width: 70px; height: 70px; margin: -35px 0 0 -35px; }
+/* Salle d'arcade */
+.arcade { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.arcade canvas { display: block; width: 100%; height: 100%; }
+.arcade .a-hud { position: absolute; top: calc(48px + env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; color: #fff; text-shadow: 0 2px 4px #000; }
+.arcade .a-score { font-size: 2.6rem; font-weight: 900; line-height: 1; }
+.arcade .a-info { font-size: 1rem; font-weight: 800; margin-top: 4px; }
+.arcade .a-droite { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.arcade .a-droite .chrono { color: #fff; font-size: 1.5rem; font-weight: 900; background: rgba(0, 0, 0, 0.4); padding: 2px 12px; border-radius: 99px; }
+.arcade .a-classement { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; font-size: 0.85rem; font-weight: 800; }
+.arcade .a-classement div { background: rgba(0, 0, 0, 0.45); padding: 1px 8px; border-radius: 99px; }
+.arcade .a-classement .moi { background: rgba(255, 210, 63, 0.75); color: #222; text-shadow: none; }
+.arcade .a-annonce { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-size: 3.4rem; font-weight: 900; color: var(--jaune); text-shadow: 0 4px 0 var(--rose), 0 0 20px #000; pointer-events: none; }
+.arcade .a-annonce.pop { animation: a-pop 0.35s ease-out; }
+@keyframes a-pop { from { transform: scale(1.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.arcade .a-boutons { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 10px; pointer-events: none; }
+.arcade .a-boutons .btn { pointer-events: auto; touch-action: none; }
+.arcade .a-fin { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(20, 10, 40, 0.78); color: #fff; text-align: center; }
+.arcade .a-fin[hidden] { display: none; }
+.arcade-spectateur { padding: 16px; text-align: center; }
+.arcade-direct { max-width: 640px; margin: 0 auto; text-align: left; }
+.grand-ecran .arcade-direct { font-size: 1.6rem; }
