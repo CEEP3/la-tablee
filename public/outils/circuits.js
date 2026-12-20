@@ -19,7 +19,7 @@ export const CIRCUITS = [
     nom: 'La Grande Boucle',
     resume: 'Facile : de grandes courbes dans la prairie.',
     largeur: 190,
-    theme: { sol: '#4a9d4f', sol2: '#3f8c45', piste: '#5a5d66', ligne: '#f4f4f4', bord1: '#e63946', bord2: '#f8f8f8', deco: ['🌳', '🌲', '🌼', '🪨'] },
+    theme: { ciel: '#8fd3ff', sol: '#4a9d4f', sol2: '#3f8c45', piste: '#5a5d66', ligne: '#f4f4f4', bord1: '#e63946', bord2: '#f8f8f8', deco: ['🌳', '🌲', '🌼', '🪨'] },
     points: [
       [1000, 300], [1600, 380], [1780, 850], [1480, 1350], [1720, 1900], [1650, 2500],
       [1100, 2780], [500, 2620], [280, 2100], [620, 1580], [380, 1080], [380, 560],
@@ -31,7 +31,7 @@ export const CIRCUITS = [
     resume: 'Moyen : des épingles à cheveux à négocier.',
     largeur: 170,
     tours: 2,
-    theme: { sol: '#d8b26a', sol2: '#cda45c', piste: '#6b5a4a', ligne: '#fff3d6', bord1: '#d35400', bord2: '#fff3d6', deco: ['🌵', '🪨', '🦂', '🌵'] },
+    theme: { ciel: '#ffd29a', sol: '#d8b26a', sol2: '#cda45c', piste: '#6b5a4a', ligne: '#fff3d6', bord1: '#d35400', bord2: '#fff3d6', deco: ['🌵', '🪨', '🦂', '🌵'] },
     points: [
       [300, 260], [1000, 200], [1650, 260], [1880, 560], [1600, 830], [900, 830], [600, 930], [520, 1070],
       [600, 1210], [900, 1310], [1500, 1310], [1840, 1520], [1840, 1850], [1500, 2060], [900, 2060], [600, 2160],
@@ -45,7 +45,7 @@ export const CIRCUITS = [
     resume: 'Difficile : virages serrés autour du lac, ça glisse !',
     largeur: 175,
     glisse: true,
-    theme: { sol: '#e8f2fb', sol2: '#d6e7f6', piste: '#8aa3b8', ligne: '#ffffff', bord1: '#3a86ff', bord2: '#ffffff', deco: ['⛄', '🌲', '❄️', '🎄'] },
+    theme: { ciel: '#c9def5', sol: '#e8f2fb', sol2: '#d6e7f6', piste: '#8aa3b8', ligne: '#ffffff', bord1: '#3a86ff', bord2: '#ffffff', deco: ['⛄', '🌲', '❄️', '🎄'] },
     points: lac(),
   },
 ];
