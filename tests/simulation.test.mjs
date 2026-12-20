@@ -56,6 +56,19 @@ function agir(r, tic) {
   };
   const jeu = (m) => r.envoyer({ t: 'jeu', ...m });
   const dessin = { traits: [{ c: '#ff4f8b', w: 8, p: [100, 100, 500, 500, 900, 120] }] };
+  // Salle d'arcade : chaque robot envoie quelques scores, puis termine (un sur cinq oublie, pour tester le chrono).
+  if (j.vue.joueurs && j.vue.graine !== undefined) {
+    if (v.phase === 'jeu' && tic && !r.arcadeFini) {
+      r.as = (r.as || 0) + Math.floor(Math.random() * 30);
+      r.envoyer({ t: 'jeu', a: 'score', s: r.as });
+      if (Math.random() < 0.15 && moi.charCodeAt(moi.length - 1) % 5) {
+        r.arcadeFini = j.id;
+        r.envoyer({ t: 'jeu', a: 'score', s: r.as + 1e9, fini: true }); // score absurde : doit être plafonné
+      }
+    }
+    if (r.arcadeFini && r.arcadeFini !== j.id) r.arcadeFini = null;
+    return;
+  }
   switch (j.id) {
     case 'quiz':
       if (v.phase === 'question') unique(() => jeu({ a: 'rep', c: Math.floor(Math.random() * v.choix.length) }));
@@ -164,6 +177,7 @@ test(`${NB} robots jouent à tous les jeux`, { timeout: 600_000 }, async () => {
       const res = hote.etat.salon.resultat;
       assert.equal(res.jeu, jeu.id);
       assert.equal(res.classement.length, NB, `${jeu.id} : tout le monde est classé`);
+      if (jeu.categorie === 'Arcade') assert.ok(res.classement.every((l) => l.score < 1e6), `${jeu.id} : scores plafonnés`);
       console.log(`  ✔ ${jeu.nom} terminé en ${((Date.now() - debut) / 1000).toFixed(1)} s`);
       hote.envoyer({ t: 'retour' });
       while (hote.etat.salon.phase !== 'salle') await pause(10);

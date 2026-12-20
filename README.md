@@ -5,7 +5,7 @@ Un joueur crée un salon, les autres rejoignent avec un **code de 4 lettres** (o
 
 Un **grand écran** facultatif (télé, ordinateur) peut afficher le salon : ouvrir le site, puis « Écran commun ».
 
-## Les jeux (lot 1)
+## Les jeux
 
 | Jeu | En bref |
 |---|---|
@@ -29,6 +29,27 @@ Un **grand écran** facultatif (télé, ordinateur) peut afficher le salon : ouv
 | 📖 Le Mot mystère | Inventer une fausse définition, trouver la vraie |
 | 🎭 Mime en équipes | Deux équipes, 60 secondes |
 
+### La salle d'arcade (de 1 à 20 joueurs)
+
+Tout le monde joue **en même temps, chacun sur son téléphone**, avec le classement en direct (et sur le grand écran). Ça marche aussi tout seul. L'hôte choisit une partie courte, normale ou longue. Tout le monde a les mêmes parcours et les mêmes cibles.
+
+| Jeu | En bref |
+|---|---|
+| 🎳 Le Bowling | Glisser la boule vers les quilles, effet en fin de geste ; strikes et spares comptés comme au vrai bowling |
+| 🎯 Les Fléchettes | Viser avec une main qui tremble ; doubles, triples, mille |
+| 🏀 Le Panier | Tir en 3D, panier qui bouge, série « en feu » |
+| 🕹️ Le Flipper | Deux batteurs, champignons, cibles, couloirs et multiplicateur |
+| 🎱 Le Billard | Lance-pierre, bille fantôme ; empocher un maximum en peu de coups |
+| ⛳ Le Mini-golf | Six parcours (sable, eau, barrière mobile…) |
+| 🥫 Le Chamboule-tout | Faire tomber la pyramide de boîtes |
+| 🦆 Le Stand de tir | Canards, cibles, étoiles… et bombes à éviter ; recharger le pistolet |
+| 🧱 Le Casse-briques | Niveaux, bonus, multi-balles |
+| 🏒 L'Air hockey | Match contre un robot qui progresse |
+| ⚽ Les Tirs au but | Gardien qui apprend tes habitudes, lucarnes |
+| 🥌 Le Curling | Lancer, puis balayer en frottant l'écran |
+| 🐹 La Tape-taupe | Taper les taupes, pas le lapin |
+| 🤹 Le Jongleur | Garder le ballon en l'air |
+
 Chaque jeu rapporte des points au **tournoi de la soirée** (10, 8, 6, 5, 4, 3, 2 puis 1 point selon le rang).
 
 **Ambiances** choisies par l'hôte : *Tout public* (par défaut), *Entre potes*, *Soirée 18+* (confirmation demandée).
@@ -45,6 +66,7 @@ Avec Docker : `docker compose up -d --build` → http://127.0.0.1:3017
 ## Tests
 
 - `npm test` : 20 joueurs robots jouent aux 19 jeux de bout en bout contre le vrai serveur (mettre `TABLEE_ECHELLE=0.2` pour accélérer les minuteries).
+- `tests/ui/arcade.mjs` : essai des jeux d'arcade (gestes simulés, captures ; `JEU=bowling` pour un seul).
 - `tests/ui/kart.mjs` : essai du Grand Prix en 3D (gaz, volant, changement de caméra), avec captures.
 - `tests/ui/parcours.mjs` : parcours navigateur (Playwright) avec 4 téléphones et un grand écran ; viser un serveur déjà lancé (variable `BASE`, par défaut http://127.0.0.1:18100/).
 
@@ -56,6 +78,7 @@ Avec Docker : `docker compose up -d --build` → http://127.0.0.1:3017
 - `serveur/contenus/` : questions, mots, phrases, par ambiance.
 - `public/` : l'application (sans outil de construction), `public/jeux/` un module par jeu.
 - `public/outils/circuits.js` : les circuits du Grand Prix, partagés par le serveur et le client.
+- `public/jeux/arcade.js` : moteur commun de la salle d'arcade (écran, toucher, score en direct, petite physique) ; `serveur/jeux/arcade.js` et `arcade-liste.js` côté serveur.
 - `public/jeux/kart3d.js` : la vue 3D du pilote (Three.js, réduit par `npm run construire` dans `vendor/trois.js`, non versionné).
 
 Voir aussi `DECISIONS.md` et `CHANGELOG.md`.

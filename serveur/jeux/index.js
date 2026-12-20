@@ -17,6 +17,7 @@ import * as tourInfernale from './tour-infernale.js';
 import * as justeNombre from './juste-nombre.js';
 import * as motMystere from './mot-mystere.js';
 import * as mime from './mime.js';
+import { JEUX_ARCADE } from './arcade-liste.js';
 
 export const LISTE_JEUX = [
   kart,
@@ -38,6 +39,7 @@ export const LISTE_JEUX = [
   justeNombre,
   motMystere,
   mime,
+  ...JEUX_ARCADE,
 ];
 
 export const JEUX = Object.fromEntries(LISTE_JEUX.map((j) => [j.infos.id, j]));
