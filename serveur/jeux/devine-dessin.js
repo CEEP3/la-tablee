@@ -35,6 +35,7 @@ export function creer(ctx) {
     e.traits = [];
     e.trouves = [];
     e.fil = [];
+    e.nbFil = 0;
     e.gains = new Map();
     e.indices = [];
     phase('choix', 15000, () => choisir(0));
@@ -103,11 +104,15 @@ export function creer(ctx) {
           ajouter(e.gains, e.dessinateur, 60);
           e.trouves.push(id);
           e.fil.push({ id, trouve: true });
+          e.nbFil++;
           if (devineurs().every((j) => e.trouves.includes(j))) return revele();
         } else {
           const presque = b.length > 3 && distance(a, b) <= (b.length > 7 ? 2 : 1);
           if (presque) ctx.flux({ type: 'presque', texte: s }, [id]);
-          else e.fil.push({ id, texte: s });
+          else {
+            e.fil.push({ id, texte: s });
+            e.nbFil++;
+          }
         }
         if (e.fil.length > 40) e.fil = e.fil.slice(-40);
         ctx.maj();
@@ -116,7 +121,7 @@ export function creer(ctx) {
       } else if (m.a === 'suivant' && hote && e.phase === 'revele') suivante();
     },
     vue(id) {
-      const v = { phase: e.phase, fin: e.fin, num: e.i + 1, total: n, dessinateur: e.dessinateur, trouves: e.trouves, fil: e.fil, nbDevineurs: ctx.participants.length - 1 };
+      const v = { phase: e.phase, fin: e.fin, num: e.i + 1, total: n, dessinateur: e.dessinateur, trouves: e.trouves, fil: e.fil, nbFil: e.nbFil, nbDevineurs: ctx.participants.length - 1 };
       if (e.phase === 'choix' && id === e.dessinateur) v.propositions = e.propositions;
       if (e.phase === 'dessin') v.masque = id === e.dessinateur || e.trouves.includes(id) ? e.mot : masque();
       if (e.phase === 'revele') {
