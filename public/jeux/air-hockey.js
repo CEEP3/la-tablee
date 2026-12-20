@@ -35,13 +35,17 @@ export const creer = arcade({
       if (pourMoi) {
         pour++;
         o.ajouter(100, 500, Y1 + 120);
-        o.annonce('⚽ BUT !', 1000);
+        o.annonce('🏒 BUT !', 1000);
+        o.confettis(500, Y1 + 60, 80, 1);
+        o.flash('#ffd23f', 0.3);
         o.son('bon');
         engage = -1;
       } else {
         contre++;
         o.ajouter(-50, 500, Y2 - 120);
         o.annonce('Le robot marque…', 1000);
+        o.flash('#ff4d6d', 0.35);
+        o.secousse(20);
         o.son('aie');
         engage = 1;
       }
@@ -80,7 +84,10 @@ export const creer = arcade({
       if (pause > 0) return;
       palet.x += palet.vx * h;
       palet.y += palet.vy * h;
-      if (chocDisques(moi, palet, 0.9) || chocDisques(robot, palet, 0.9)) o.son('clic');
+      if (chocDisques(moi, palet, 0.9) || chocDisques(robot, palet, 0.9)) {
+        o.son('clic');
+        if (Math.hypot(palet.vx, palet.vy) > 1500) o.etincelles(palet.x, palet.y, '#3ad1e6', 6, 400);
+      }
       const v = Math.hypot(palet.vx, palet.vy);
       if (v > 3000) {
         palet.vx *= 3000 / v;

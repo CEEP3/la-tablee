@@ -105,7 +105,10 @@ export const creer = arcade({
             o.ajouter(pts, ecran.x, ecran.y - 60, b.touche ? `+${pts}` : `+${pts} PROPRE !`);
             o.son('bon');
             o.vibrer(30);
+            o.confettis(ecran.x, ecran.y, b.touche ? 25 : 50, 0.8);
+            if (!b.touche) o.onde(ecran.x, ecran.y, '#fff', 120);
             if (serie === 3) {
+              o.feuArtifice(ecran.x, ecran.y);
               enFeu = true;
               o.annonce('🔥 EN FEU ! Points doublés');
             }
@@ -118,6 +121,10 @@ export const creer = arcade({
           }
         }
         b.t += dt;
+        if (enFeu) {
+          const e = proj(b.x, b.y, b.z);
+          o.etincelles(e.x, e.y, Math.random() < 0.5 ? '#ff7b00' : '#ffd23f', 2, 150);
+        }
         if (b.t > 2.4 || b.z < -0.5 || b.z > 7) {
           if (!b.marque) {
             serie = 0;

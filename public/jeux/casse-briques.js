@@ -104,6 +104,7 @@ export const creer = arcade({
           br.vie--;
           if (br.vie <= 0) {
             o.ajouter(br.pts, br.x + LB / 2, br.y);
+            o.etincelles(br.x + LB / 2, br.y + HB / 2, br.couleur, 12, 450);
             o.son('pop');
             if (br.bonus) capsules.push({ ...br.bonus, x: br.x + LB / 2, y: br.y + HB / 2 });
           } else o.son('clic');
@@ -117,6 +118,8 @@ export const creer = arcade({
           vies--;
           o.son('aie');
           o.vibrer([80, 40, 80]);
+          o.flash('#ff4d6d', 0.4);
+          o.secousse(20);
           if (vies <= 0) return o.fini();
           o.annonce(`Balle perdue · ${'❤️'.repeat(vies)}`, 1200);
           nouvelleBalle();
@@ -128,6 +131,7 @@ export const creer = arcade({
         o.ajouter(500, 500, 900, `Niveau terminé ! +500`);
         o.son('fin');
         o.annonce(`Niveau ${niveau + 1} !`);
+        o.pluie(120);
         niveauSuivant();
       }
     }

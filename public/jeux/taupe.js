@@ -37,6 +37,8 @@ export const creer = arcade({
         b.tapee = 0.01;
         if (b.type === 'lapin') {
           o.ajouter(-30, t.x, t.y - 160);
+          o.flash('#ff4d6d', 0.35);
+          o.secousse(16);
           o.son('faux');
           o.vibrer([80, 40, 80]);
           serie = 0;
@@ -45,6 +47,10 @@ export const creer = arcade({
           const pts = (b.type === 'or' ? 50 : 10) + (serie >= 5 ? 5 : 0);
           o.ajouter(pts, t.x, t.y - 160);
           o.son(b.type === 'or' ? 'bon' : 'pop');
+          o.etincelles(t.x, t.y - 100, b.type === 'or' ? '#ffd23f' : '#fff', b.type === 'or' ? 30 : 12, 600);
+          o.onde(t.x, t.y - 90, '#fff', 120);
+          o.secousse(6);
+          if (b.type === 'or') o.confettis(t.x, t.y - 100, 40);
           o.vibrer(15);
           if (serie === 10) o.annonce('🔨 Série de 10 !', 900);
         }

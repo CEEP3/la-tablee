@@ -43,6 +43,7 @@ export const creer = arcade({
         const bonus = 50 * (empocheesCeCoup - 1);
         o.ajouter(bonus, 500, 900, `Combo +${bonus}`);
         o.annonce(`Combo ×${empocheesCeCoup} !`);
+        o.confettis(500, 900, 40 * empocheesCeCoup);
       }
       if (blanche.dedans) {
         blanche.dedans = false;
@@ -53,7 +54,8 @@ export const creer = arcade({
       const restantes = billes.filter((b) => !b.blanche && !b.dedans).length;
       if (restantes === 0) {
         o.ajouter(100 * coups, 500, 900, `Table vide ! +${100 * coups}`);
-        o.annonce('🎱 Table nettoyée !', 2000);
+        o.feuArtifice(500, 900, '🎱 Table nettoyée !');
+        o.pluie(150);
         return o.fini();
       }
       if (coups <= 0) return o.fini();
@@ -82,9 +84,13 @@ export const creer = arcade({
           b.vx = b.vy = 0;
           if (b.blanche) {
             o.ajouter(-100, 500, 900, 'Blanche ! −100');
+            o.flash('#ff4d6d', 0.3);
+            o.secousse(12);
             o.son('faux');
           } else {
             o.ajouter(b.noire ? 200 : 100, b.x, b.y - 40);
+            o.etincelles(b.x, b.y, b.couleur, 16, 500);
+            o.onde(b.x, b.y, '#fff', 90);
             empocheesCeCoup++;
             o.son('bon');
             o.vibrer(25);

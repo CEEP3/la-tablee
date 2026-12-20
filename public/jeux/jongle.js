@@ -34,6 +34,8 @@ export const creer = arcade({
         touches++;
         o.ajouter(10, b.x, b.y - 140);
         o.son(touches % 10 === 0 ? 'bon' : 'pop');
+        o.onde(b.x, b.y, '#fff', R * 1.6);
+        if (touches % 10 === 0) o.confettis(b.x, b.y, 50);
         o.vibrer(12);
         if (touches === 10) o.annonce('Ça chauffe !', 800);
         if (touches === 25) o.annonce('🔥 Incroyable !', 900);

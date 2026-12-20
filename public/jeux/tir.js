@@ -72,7 +72,16 @@ export const creer = arcade({
           o.ajouter(c.t.p, c.x, c.y - 100);
           o.son(c.t.p > 0 ? 'pop' : 'boum');
           o.vibrer(c.t.p > 0 ? 20 : [80, 40, 80]);
-          if (c.t.p === 50) o.annonce('⭐ Étoile !', 800);
+          if (c.t.p > 0) o.etincelles(c.x, c.y - 40, '#ffd23f', 14, 500);
+          else {
+            o.etincelles(c.x, c.y - 40, '#ff7b00', 40, 900);
+            o.flash('#ff4d6d', 0.45);
+            o.secousse(26);
+          }
+          if (c.t.p === 50) {
+            o.annonce('⭐ Étoile !', 800);
+            o.confettis(c.x, c.y - 40, 50);
+          }
         }
       },
       etape(dt) {

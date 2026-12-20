@@ -756,6 +756,20 @@ function ecranResultats() {
           )
         : el('p', { class: 'centre petit' }, 'L’hôte choisit la suite…'),
     ),
+    pluieConfettis(),
+  );
+}
+
+// Une pluie de confettis (une seule fois, à l'arrivée sur les résultats).
+function pluieConfettis() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const couleurs = ['#ff4d8d', '#ffd23f', '#3ad1e6', '#7bf1a8', '#9b5de5', '#ff9f1c'];
+  return el(
+    'div',
+    { class: 'pluie-confettis', 'aria-hidden': 'true' },
+    Array.from({ length: 60 }, (_, i) =>
+      el('i', { style: { left: `${(i * 37) % 100}%`, background: couleurs[i % couleurs.length], animationDelay: `${((i * 13) % 20) / 10}s`, animationDuration: `${2.6 + ((i * 7) % 10) / 6}s` } }),
+    ),
   );
 }
 

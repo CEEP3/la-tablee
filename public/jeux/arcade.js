@@ -17,6 +17,7 @@ export function hasardGraine(graine) {
 }
 
 export const borner = (v, a, b) => Math.max(a, Math.min(b, v));
+const CONFETTIS = ['#ff4d6d', '#ffd23f', '#3ad1e6', '#8ac926', '#9b5de5', '#ff9f1c', '#ffffff'];
 
 export function arcade(def) {
   return function creer(racine, api0) {
@@ -33,6 +34,7 @@ export function arcade(def) {
     let decY = 0;
     let dpr = 1;
     let score = 0;
+    let scoreAutre = 0; // duels : score de l'adversaire (donné par l'arbitre)
     let dernierEnvoi = 0;
     let envoye = -1;
     let fini = false;
@@ -40,6 +42,9 @@ export function arcade(def) {
     let finLocale = 0; // jeux en temps limité (def.temps, en secondes)
     const dom = {};
     const textes = [];
+    const particules = [];
+    let secousse = 0;
+    let flash = null;
     const pointeurs = new Map();
 
     const joue = () => api.participant && !api.ecran;
@@ -56,9 +61,31 @@ export function arcade(def) {
             el('div', { class: 'tres-gros' }, def.emoji || '🕹️'),
             el('div', { class: 'centre' }, (dom.chronoSpect = chrono(v.fin, { grand: true }))),
             el('p', { class: 'centre petit' }, 'Chacun joue sur son téléphone : classement en direct'),
+            (dom.ecran = def.ecran ? el('canvas', { class: 'arcade-ecran' }) : ''),
             dom.liste,
           ),
         );
+        if (def.ecran) {
+          // Le jeu dessine sa propre vue du grand écran (la course de chevaux, par exemple).
+          const ge = dom.ecran.getContext('2d');
+          let tp = performance.now();
+          const tour = (t) => {
+            raf = requestAnimationFrame(tour);
+            const dt = Math.min(0.05, (t - tp) / 1000);
+            tp = t;
+            const l = dom.ecran.clientWidth;
+            const h = dom.ecran.clientHeight;
+            const r = Math.min(2, window.devicePixelRatio || 1);
+            if (dom.ecran.width !== Math.round(l * r)) {
+              dom.ecran.width = Math.round(l * r);
+              dom.ecran.height = Math.round(h * r);
+            }
+            ge.setTransform(r, 0, 0, r, 0, 0);
+            ge.clearRect(0, 0, l, h);
+            def.ecran(ge, l, h, lignesJoueurs(), dt, v);
+          };
+          raf = requestAnimationFrame(tour);
+        }
         return;
       }
       canvas = el('canvas');
@@ -71,6 +98,11 @@ export function arcade(def) {
       dom.fin = el('div', { class: 'a-fin', hidden: true });
       dom.boutons = el('div', { class: 'a-boutons' });
       const zone = el('div', { class: 'arcade', style: { background: def.fond || '#111' } }, canvas, el('div', { class: 'a-hud' }, el('div', {}, dom.score, dom.info), el('div', { class: 'a-droite' }, dom.chrono, dom.classement)), dom.annonce, dom.boutons, dom.fin);
+      if (def.trois) {
+        // Scène 3D sous le dessin 2D (le dessin 2D garde les effets, les textes et les commandes).
+        dom.canvas3d = el('canvas', { class: 'a-3d' });
+        zone.prepend(dom.canvas3d);
+      }
       racine.append(zone);
       const W = window.innerWidth;
       const H = window.innerHeight;
@@ -116,6 +148,44 @@ export function arcade(def) {
           dom.boutons.append(b);
           return b;
         },
+        // ——— Effets : confettis, étincelles, secousse, flash ———
+        confettis(x = 500, y = 700, n = 70, force = 1) {
+          for (let i = 0; i < n; i++) {
+            const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+            const v = (500 + Math.random() * 900) * force;
+            particules.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1400, vie: 0, duree: 1.6 + Math.random() * 1.2, taille: 10 + Math.random() * 12, couleur: CONFETTIS[i % CONFETTIS.length], forme: i % 3 ? 'rect' : 'rond', rot: Math.random() * 6, vr: (Math.random() - 0.5) * 18, frein: 1.8 });
+          }
+        },
+        pluie(n = 120) {
+          for (let i = 0; i < n; i++) particules.push({ x: Math.random() * 1000, y: -40 - Math.random() * 500, vx: (Math.random() - 0.5) * 200, vy: 200 + Math.random() * 300, g: 300, vie: 0, duree: 3.5, taille: 12 + Math.random() * 10, couleur: CONFETTIS[i % CONFETTIS.length], forme: i % 4 ? 'rect' : 'etoile', rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, frein: 0.3 });
+        },
+        etincelles(x, y, couleur = '#ffd23f', n = 22, vitesse = 700) {
+          for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const v = vitesse * (0.3 + Math.random() * 0.7);
+            particules.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0, vie: 0, duree: 0.35 + Math.random() * 0.35, taille: 5 + Math.random() * 7, couleur, forme: 'lueur', rot: 0, vr: 0, frein: 3 });
+          }
+        },
+        onde(x, y, couleur = '#fff', rayon = 160) {
+          particules.push({ x, y, vx: 0, vy: 0, g: 0, vie: 0, duree: 0.45, taille: rayon, couleur, forme: 'onde', rot: 0, vr: 0, frein: 0 });
+        },
+        secousse(f = 18) {
+          secousse = Math.max(secousse, f);
+        },
+        flash(couleur = '#fff', force = 0.55) {
+          flash = { couleur, force, t: 0 };
+        },
+        // Le grand moment (strike, 180, trou en un…) : tout en même temps.
+        feuArtifice(x = 500, y = 700, texte = null) {
+          o.confettis(x, y, 90, 1.2);
+          o.etincelles(x, y, '#fff', 30, 900);
+          o.onde(x, y, '#ffd23f', 260);
+          o.secousse(22);
+          o.flash('#fff', 0.5);
+          if (texte) o.annonce(texte, 1600);
+          api.son('fin');
+          api.vibrer([60, 40, 120]);
+        },
         son: (n) => api.son(n),
         vibrer: (ms) => api.vibrer(ms),
         fini() {
@@ -123,8 +193,29 @@ export function arcade(def) {
           fini = true;
           envoyer(true);
           api.son('fin');
+          o.pluie(80);
           montrerFin();
         },
+        canvas3d: dom.canvas3d || null,
+        // Tous les joueurs de la partie, avec leur score en direct (pour les courses).
+        autres: () => lignesJoueurs(),
+        // Duels : ma table (adversaire, arbitre ?), l'envoi au téléphone d'en face, le score de l'adversaire.
+        get duel() {
+          const t = v.tables?.find((x) => x.joueurs.includes(api.moi));
+          if (!t) return null;
+          const adv = t.joueurs.find((id) => id && id !== api.moi) || null;
+          const j = adv ? api.joueur(adv) : null;
+          return { chef: t.chef === api.moi, adversaire: adv, joueur: j, present: !!j && j.connecte !== false };
+        },
+        versAdversaire: (m) => api.flux(m),
+        // Jeux chacun son tour : l'état du serveur, mon identifiant, l'heure du serveur, une action.
+        get etat() {
+          return v;
+        },
+        moi: api.moi,
+        maintenant: () => api.maintenant(),
+        action: (m) => api.envoyer(m),
+        fixerAutre: (n) => (scoreAutre = Math.max(0, Math.round(n))),
         get enJeu() {
           return lance && !fini;
         },
@@ -147,6 +238,7 @@ export function arcade(def) {
       echelle = Math.min(W / o.W, H / o.H);
       decX = (W - o.W * echelle) / 2;
       decY = (H - o.H * echelle) / 2;
+      jeu?.redimensionner?.(W, H);
     }
 
     // Toucher → coordonnées du jeu, avec la vitesse et le chemin du doigt (pour les lancers).
@@ -155,9 +247,12 @@ export function arcade(def) {
       const r = canvas.getBoundingClientRect();
       const x = (e.clientX - r.left - decX) / echelle;
       const y = (e.clientY - r.top - decY) / echelle;
-      const t = performance.now();
+      // heure réelle du geste (un téléphone lent traite les mouvements en retard, la vitesse resterait juste)
+      const t = e.timeStamp > 0 ? e.timeStamp : performance.now();
       if (e.type === 'pointerdown') {
-        canvas.setPointerCapture?.(e.pointerId);
+        try {
+          canvas.setPointerCapture?.(e.pointerId);
+        } catch {}
         const p = { id: e.pointerId, x, y, x0: x, y0: y, t0: t, t, vx: 0, vy: 0, chemin: [{ x, y, t }] };
         pointeurs.set(e.pointerId, p);
         if (lance && !fini) jeu.bas?.(p);
@@ -165,6 +260,13 @@ export function arcade(def) {
       }
       const p = pointeurs.get(e.pointerId);
       if (!p) return;
+      const dernier = p.chemin[p.chemin.length - 1];
+      if (e.type !== 'pointermove' && Math.hypot(x - dernier.x, y - dernier.y) < 3 && t - dernier.t < 200) {
+        // Doigt levé sans bouger depuis le dernier mouvement (téléphone lent) : on garde la vitesse du geste.
+        pointeurs.delete(e.pointerId);
+        if (lance && !fini) jeu.haut?.(p);
+        return;
+      }
       p.x = x;
       p.y = y;
       p.t = t;
@@ -186,10 +288,11 @@ export function arcade(def) {
     }
 
     function envoyer(estFini = false) {
-      if (!estFini && score === envoye) return;
-      envoye = score;
+      const cle = def.duel ? `${score}/${scoreAutre}` : score;
+      if (!estFini && cle === envoye) return;
+      envoye = cle;
       dernierEnvoi = performance.now();
-      api.envoyer({ a: 'score', s: score, fini: estFini || undefined });
+      api.envoyer({ a: 'score', s: score, autre: def.duel ? scoreAutre : undefined, fini: estFini || undefined });
     }
 
     function montrerFin() {
@@ -234,8 +337,24 @@ export function arcade(def) {
       g.clearRect(0, 0, canvas.width, canvas.height);
       g.setTransform(dpr * echelle, 0, 0, dpr * echelle, dpr * decX, dpr * decY);
       g.save();
+      if (secousse > 0.5) {
+        g.translate((Math.random() - 0.5) * secousse, (Math.random() - 0.5) * secousse);
+        secousse *= Math.pow(0.02, dt);
+      } else secousse = 0;
       jeu.dessiner(g, dt);
       g.restore();
+      dessinerParticules(g, dt);
+      if (flash) {
+        flash.t += dt;
+        const a = flash.force * (1 - flash.t / 0.35);
+        if (a <= 0) flash = null;
+        else {
+          g.globalAlpha = a;
+          g.fillStyle = flash.couleur;
+          g.fillRect(-200, -200, 1400, o.H + 400);
+          g.globalAlpha = 1;
+        }
+      }
       // Textes qui s'envolent (+10, STRIKE…)
       g.textAlign = 'center';
       g.textBaseline = 'middle';
@@ -258,10 +377,70 @@ export function arcade(def) {
       dom.score.textContent = formaterNombre(score);
     }
 
+    function dessinerParticules(g, dt) {
+      for (let i = particules.length - 1; i >= 0; i--) {
+        const p = particules[i];
+        p.vie += dt;
+        if (p.vie > p.duree) {
+          particules.splice(i, 1);
+          continue;
+        }
+        p.vy += p.g * dt;
+        const k = Math.exp(-p.frein * dt);
+        p.vx *= k;
+        p.vy *= p.g ? 1 : k;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        const reste = 1 - p.vie / p.duree;
+        g.globalAlpha = Math.min(1, reste * 3);
+        if (p.forme === 'onde') {
+          g.strokeStyle = p.couleur;
+          g.lineWidth = 14 * reste;
+          g.beginPath();
+          g.arc(p.x, p.y, p.taille * (1 - reste * reste), 0, Math.PI * 2);
+          g.stroke();
+          continue;
+        }
+        g.fillStyle = p.couleur;
+        if (p.forme === 'lueur') {
+          g.globalCompositeOperation = 'lighter';
+          g.beginPath();
+          g.arc(p.x, p.y, p.taille * reste, 0, Math.PI * 2);
+          g.fill();
+          g.globalCompositeOperation = 'source-over';
+          continue;
+        }
+        g.save();
+        g.translate(p.x, p.y);
+        g.rotate(p.rot);
+        if (p.forme === 'rond') {
+          g.beginPath();
+          g.arc(0, 0, p.taille / 2, 0, Math.PI * 2);
+          g.fill();
+        } else if (p.forme === 'etoile') {
+          g.beginPath();
+          for (let j = 0; j < 10; j++) {
+            const r = j % 2 ? p.taille * 0.4 : p.taille;
+            const a = (j * Math.PI) / 5;
+            g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          g.fill();
+        } else g.fillRect(-p.taille / 2, -p.taille / 4, p.taille, (p.taille / 2) * Math.abs(Math.cos(p.rot * 2)) + 2);
+        g.restore();
+      }
+      g.globalAlpha = 1;
+    }
+
+    function lignesJoueurs() {
+      return v.joueurs.map((id) => {
+        const j = api.joueur(id);
+        return { id, s: id === api.moi && joue() ? Math.max(score, v.scores[id] || 0) : v.scores[id] || 0, fini: v.finis.includes(id), moi: id === api.moi, couleur: j?.couleur || '#ffd23f', emoji: j?.emoji || '🙂', pseudo: j?.pseudo || '?' };
+      });
+    }
+
     function majClassement() {
-      const lignes = v.joueurs
-        .map((id) => ({ id, s: id === api.moi && joue() ? Math.max(score, v.scores[id] || 0) : v.scores[id] || 0, fini: v.finis.includes(id) }))
-        .sort((a, b) => b.s - a.s);
+      const lignes = lignesJoueurs().sort((a, b) => b.s - a.s);
       if (!joue()) {
         dom.liste.replaceChildren(
           ...lignes.map((l, i) => {
@@ -288,6 +467,10 @@ export function arcade(def) {
         if (dom.chronoSpect) dom.chronoSpect.dataset.fin = v.phase === 'jeu' ? v.fin || '' : '';
         if (dom.chrono && !finLocale) dom.chrono.dataset.fin = def.temps ? '' : v.fin || '';
         majClassement();
+        jeu?.maj?.(v);
+      },
+      flux(m) {
+        jeu?.recevoir?.(m);
       },
       detruire() {
         cancelAnimationFrame(raf);

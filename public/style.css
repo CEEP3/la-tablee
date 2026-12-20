@@ -323,3 +323,15 @@ label { display: block; font-weight: 700; margin-bottom: 8px; }
 .arcade-spectateur { padding: 16px; text-align: center; }
 .arcade-direct { max-width: 640px; margin: 0 auto; text-align: left; }
 .grand-ecran .arcade-direct { font-size: 1.6rem; }
+.arcade-ecran { display: block; width: 100%; max-width: 1100px; height: min(55vh, 520px); margin: 8px auto 16px; border-radius: 16px; }
+.arcade canvas.a-3d { position: absolute; inset: 0; }
+.arcade canvas:not(.a-3d) { position: relative; }
+
+/* Confettis des résultats */
+.pluie-confettis { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+.pluie-confettis i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; opacity: 0; animation: confetti-chute linear 1 forwards; }
+@keyframes confetti-chute {
+  0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(105vh) rotate(720deg); }
+}

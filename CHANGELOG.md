@@ -1,5 +1,13 @@
 # Journal des changements
 
+## Arcade 2 — 20/12/2026
+- Bowling en 3D, vu de derrière la boule (vue du dessus gardée si le téléphone ne sait pas faire de 3D).
+- Flipper redessiné : plateau illustré, rails chromés, champignons en relief, guirlande et jeux de lumière, inserts qui s'allument, bille chromée avec traînée.
+- Effets dans tous les jeux d'arcade : confettis, étincelles, ondes, secousses, flashs, feux d'artifice pour les grands moments ; pluie de confettis sur l'écran des résultats.
+- Nouveaux jeux : Roule-boule, Pêche aux canards, Lancer d'anneaux, Course de chevaux (tous les chevaux sur la même piste, vue spéciale sur le grand écran).
+- À jouer ensemble : Bowling chacun son tour (pistes de 2 à 4, la boule en direct chez les autres), Air hockey en duel et Ping-pong (un contre un, joueur en trop contre un robot).
+- Gestes plus justes sur les téléphones lents (vitesse du geste mesurée à l'heure réelle du toucher).
+
 ## Salle d'arcade — 20/12/2026
 - 14 jeux d'arcade, de 1 à 20 joueurs en même temps : bowling, fléchettes, panier, flipper, billard, mini-golf, chamboule-tout, stand de tir, casse-briques, air hockey, tirs au but, curling, tape-taupe, jongleur.
 - Classement en direct sur les téléphones et le grand écran ; partie courte, normale ou longue.
