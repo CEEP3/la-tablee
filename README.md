@@ -1,3 +1,59 @@
 # 🍽️ La Tablée
 
-Mini-jeux à plusieurs sur téléphone, pour les repas et les soirées. En préparation : voir la pull request du lot 1.
+Des mini-jeux à jouer **ensemble sur téléphone** pendant les repas de famille et les soirées entre amis.
+Un joueur crée un salon, les autres rejoignent avec un **code de 4 lettres** (ou un QR code). Jusqu'à **20 joueurs** par salon. Pas de compte, pas d'installation.
+
+Un **grand écran** facultatif (télé, ordinateur) peut afficher le salon : ouvrir le site, puis « Écran commun ».
+
+## Les jeux (lot 1)
+
+| Jeu | En bref |
+|---|---|
+| 🏎️ Le Grand Prix | Course de karts vue de dessus, en vertical, avec les pouces ; objets à lancer (huile, fusée, guêpe, turbo, bouclier) ; 3 circuits |
+| 🖼️ Le Dessin qui voyage | Une phrase devient un dessin, qui devient une phrase… |
+| ⚡ Le Quiz éclair | Questions à choix, juste et vite |
+| 👉 Qui de nous ? | Vote pour le joueur qui correspond le mieux |
+| 👍 La Course du pouce | Tapoter le plus vite possible |
+| ✏️ Devine mon dessin | Un joueur dessine en direct, les autres devinent |
+| 🐑 La Majorité | Répondre comme tout le monde |
+| 🕳️ La Phrase à trou | Compléter de la façon la plus drôle, puis voter |
+| 🎨 Dessin express | Tout le monde dessine le même mot, puis on vote |
+| ⏱️ Le Plus Rapide | Six épreuves éclair |
+| 📳 La Course secouée | Secouer le téléphone pour avancer |
+| 🕵️ L'Intrus | Un joueur a un mot différent : le démasquer |
+| 💣 La Bombe | Dire un mot de la catégorie et passer la bombe |
+| 🎚️ Le Curseur | Placer le curseur au plus près de la cible secrète |
+| 🙈 Le Chrono aveugle | Arrêter le chrono pile, à l'aveugle |
+| 🏗️ La Tour infernale | Empiler les blocs au bon moment |
+| 🔢 Le Juste Nombre | Estimer un nombre |
+| 📖 Le Mot mystère | Inventer une fausse définition, trouver la vraie |
+| 🎭 Mime en équipes | Deux équipes, 60 secondes |
+
+Chaque jeu rapporte des points au **tournoi de la soirée** (10, 8, 6, 5, 4, 3, 2 puis 1 point selon le rang).
+
+**Ambiances** choisies par l'hôte : *Tout public* (par défaut), *Entre potes*, *Soirée 18+* (confirmation demandée).
+
+## Lancer en local
+
+```sh
+npm install
+npm start            # http://localhost:8080
+```
+
+Avec Docker : `docker compose up -d --build` → http://127.0.0.1:3017
+
+## Tests
+
+- `npm test` : 20 joueurs robots jouent aux 19 jeux de bout en bout contre le vrai serveur (mettre `TABLEE_ECHELLE=0.2` pour accélérer les minuteries).
+- `tests/ui/parcours.mjs` : parcours navigateur (Playwright) avec 4 téléphones et un grand écran ; viser un serveur déjà lancé (variable `BASE`, par défaut http://127.0.0.1:18100/).
+
+## Organisation du code
+
+- `serveur/index.js` : serveur HTTP (fichiers de `public/`) + WebSocket sur `/ws`.
+- `serveur/salons.js` : salons, joueurs, hôte, reconnexion, tournoi.
+- `serveur/jeux/` : la logique de chaque jeu (le serveur fait foi).
+- `serveur/contenus/` : questions, mots, phrases, par ambiance.
+- `public/` : l'application (sans outil de construction), `public/jeux/` un module par jeu.
+- `public/outils/circuits.js` : les circuits du Grand Prix, partagés par le serveur et le client.
+
+Voir aussi `DECISIONS.md` et `CHANGELOG.md`.
