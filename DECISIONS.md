@@ -18,5 +18,8 @@ Conteneur sur `127.0.0.1:3017` (le conteneur écoute sur 8080), servi sous `/la-
 ## Grand Prix en 3D (Three.js)
 Demande du patron humain : une vraie course vue de derrière le kart (ou dans le kart), volant à gauche, pédales et objet à droite. La vue 3D utilise Three.js, réduit aux morceaux utiles par esbuild au moment de construire l'image (environ 140 Ko compressés), plutôt qu'un moteur maison. Le serveur compresse les fichiers (gzip). La physique et le réseau n'ont pas changé : la 3D ne fait que dessiner. Si le téléphone ne sait pas faire de 3D, on garde la vue du dessus. Le grand écran garde la vue du dessus (on y voit toute la course).
 
+## Salle d'arcade : chacun sa partie, en même temps
+Demande du patron humain : des jeux d'arcade classiques jouables de 1 à « autant qu'on est ». Plutôt que du tour par tour (à 12, on attendrait son tour 10 minutes), tout le monde joue sa propre partie en même temps et le classement s'affiche en direct. Le téléphone fait la physique (dessin 2D sur canevas, sans bibliothèque) et envoie son score ; le serveur garde le chrono, borne les scores à un maximum plausible et classe. Une « graine » commune donne à tous les mêmes parcours et les mêmes cibles (mélange de Fisher-Yates, identique sur tous les navigateurs). Terrain de taille fixe (1000 × 1800) pour que personne ne soit avantagé par un grand écran.
+
 ## Ce qui est reporté
 Les Enchères, Le Duel, la Course d'obstacles (bille à incliner), les équipes pour d'autres jeux que le mime.
