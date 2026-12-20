@@ -1,6 +1,8 @@
 // Les jeux de la salle d'arcade. Les règles détaillées et la physique sont dans public/jeux/<id>.js.
 // « temps » est le plafond de la partie (version « normale ») ; « max » le plus haut score plausible.
 import { fabriquerArcade } from './arcade.js';
+import { fabriquerDuel } from './duel.js';
+import { bowlingTour } from './bowling-tour.js';
 
 const DEFS = [
   {
@@ -8,7 +10,7 @@ const DEFS = [
     nom: 'Le Bowling',
     emoji: '🎳',
     resume: 'Fais glisser la boule vers les quilles : strike, spare et effets !',
-    regle: 'Glisse le doigt vers le haut pour lancer la boule : plus c’est rapide, plus elle va vite. Avant de lancer, déplace la boule à gauche ou à droite. Termine ton geste en courbe pour lui donner de l’effet. Strike = 10 + les deux boules suivantes, spare = 10 + la suivante.',
+    regle: 'Vue en 3D derrière la boule. Glisse le doigt de côté pour placer la boule, puis vers le haut pour la lancer : plus c’est rapide, plus elle va vite. Termine ton geste en courbe pour lui donner de l’effet. Strike = 10 + les deux boules suivantes, spare = 10 + la suivante.',
     duree: '3 min',
     temps: 240000,
     max: 300,
@@ -143,6 +145,72 @@ const DEFS = [
     temps: 75000,
     max: 5000,
   },
+  {
+    id: 'roule-boule',
+    nom: 'Le Roule-boule',
+    emoji: '🎳',
+    resume: 'Fais rouler la boule sur la bosse : elle saute et retombe dans les anneaux.',
+    regle: 'Glisse le doigt vers le haut pour faire rouler la boule (place-la d’abord à gauche ou à droite). Plus le geste est rapide, plus elle va loin : trop doux, elle redescend ; trop fort, elle tape le fond. Anneaux de 10 à 50 points, et 100 dans les deux trous des coins. 9 boules par manche.',
+    duree: '2 min',
+    temps: 150000,
+    max: 2000,
+  },
+  {
+    id: 'peche',
+    nom: 'La Pêche aux canards',
+    emoji: '🦆',
+    resume: 'Plonge l’hameçon sur l’anneau des canards qui défilent. Gare à la chaussure !',
+    regle: 'Pose le doigt et déplace-le : l’hameçon suit (en se balançant un peu). Lâche pour le plonger : s’il tombe sur l’anneau d’un canard, tu le pêches. Sous chaque canard, un nombre caché (10, 20 ou 50)… ou une chaussure (−20). Le canard doré vaut 100. Le bassin accélère au fil des prises.',
+    duree: '1 min',
+    temps: 50000,
+    max: 2000,
+  },
+  {
+    id: 'anneaux',
+    nom: 'Le Lancer d’anneaux',
+    emoji: '⭕',
+    resume: 'Fais tomber les anneaux autour des bouteilles… malgré le vent.',
+    regle: 'Glisse vers le haut pour lancer : la vitesse du geste donne la distance, sa direction la visée. Pense au vent (indiqué au milieu). Bouteilles de devant 10, du milieu 20, du fond 50, la dorée 100 ; deux anneaux sur la même bouteille = points doublés. 8 anneaux par manche.',
+    duree: '2 min',
+    temps: 150000,
+    max: 2500,
+  },
+  {
+    id: 'chevaux',
+    nom: 'La Course de chevaux',
+    emoji: '🏇',
+    resume: 'Roule la bille dans les trous pour faire galoper ton cheval. Tout le monde sur la même piste !',
+    regle: 'Glisse vers le haut pour faire rouler la bille : trou jaune = 1 case, bleu = 2, rouge = 3 (plus loin et plus petit). La bille ne tombe que si elle va assez doucement. Tous les chevaux courent ensemble, en direct (et en grand sur le grand écran). Arrivé = bonus selon le temps qui reste.',
+    duree: '1 min 30',
+    temps: 90000,
+    max: 800,
+  },
 ];
 
-export const JEUX_ARCADE = DEFS.map(fabriquerArcade);
+// Les duels en direct : les joueurs sont mis par tables de deux (le joueur en trop affronte un robot).
+const DUELS = [
+  {
+    id: 'hockey-duel',
+    nom: 'Air hockey en duel',
+    emoji: '🏒',
+    resume: 'Un contre un, en direct, téléphone contre téléphone. Premier à 7 buts !',
+    regle: 'Les joueurs sont mis par deux, chacun sur son téléphone (s’il y a un joueur en trop, il affronte le robot). Ton poussoir suit ton doigt dans ta moitié de table ; envoie le palet dans le but d’en face. Premier à 7 buts, ou le plus de buts à la fin du temps. Au classement : les buts marqués.',
+    duree: '2 min',
+    temps: 120000,
+    max: 7,
+    unite: 'buts',
+  },
+  {
+    id: 'ping-pong',
+    nom: 'Le Ping-pong',
+    emoji: '🏓',
+    resume: 'Duel de ping-pong en direct : angles, smashs et longs échanges. Premier à 11 !',
+    regle: 'Les joueurs sont mis par deux (le joueur en trop affronte le robot). Ta raquette suit ton doigt : frappe la balle avec le bord de la raquette pour l’envoyer en biais, monte vite au moment de frapper pour smasher. Si la balle passe derrière toi, point pour l’autre. Premier à 11 points. Au classement : les points marqués.',
+    duree: '2 min 30',
+    temps: 150000,
+    max: 11,
+    unite: 'points',
+  },
+];
+
+export const JEUX_ARCADE = [...DEFS.map(fabriquerArcade), bowlingTour, ...DUELS.map(fabriquerDuel)];
