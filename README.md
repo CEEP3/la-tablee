@@ -35,10 +35,10 @@ Tout le monde joue **en même temps, chacun sur son téléphone**, avec le class
 
 | Jeu | En bref |
 |---|---|
-| 🎳 Le Bowling | Glisser la boule vers les quilles, effet en fin de geste ; strikes et spares comptés comme au vrai bowling |
+| 🎳 Le Bowling | En 3D derrière la boule ; effet en fin de geste ; strikes et spares comptés comme au vrai bowling |
 | 🎯 Les Fléchettes | Viser avec une main qui tremble ; doubles, triples, mille |
 | 🏀 Le Panier | Tir en 3D, panier qui bouge, série « en feu » |
-| 🕹️ Le Flipper | Deux batteurs, champignons, cibles, couloirs et multiplicateur |
+| 🕹️ Le Flipper | Plateau illustré « Cosmo », jeux de lumière, champignons, cibles, couloirs T-A-B et multiplicateur |
 | 🎱 Le Billard | Lance-pierre, bille fantôme ; empocher un maximum en peu de coups |
 | ⛳ Le Mini-golf | Six parcours (sable, eau, barrière mobile…) |
 | 🥫 Le Chamboule-tout | Faire tomber la pyramide de boîtes |
@@ -49,6 +49,20 @@ Tout le monde joue **en même temps, chacun sur son téléphone**, avec le class
 | 🥌 Le Curling | Lancer, puis balayer en frottant l'écran |
 | 🐹 La Tape-taupe | Taper les taupes, pas le lapin |
 | 🤹 Le Jongleur | Garder le ballon en l'air |
+| 🎳 Le Roule-boule | Faire sauter la boule dans les anneaux (100 dans les coins) |
+| 🦆 La Pêche aux canards | Plonger l'hameçon sur l'anneau des canards ; nombres cachés, canard d'or, chaussure |
+| ⭕ Le Lancer d'anneaux | Encercler les bouteilles malgré le vent ; doublés |
+| 🏇 La Course de chevaux | Rouler la bille dans les trous 1-2-3 ; tous les chevaux sur la même piste, en grand sur le grand écran |
+
+Et pour jouer **ensemble** plutôt que chacun de son côté :
+
+| Jeu | En bref |
+|---|---|
+| 🎳 Bowling chacun son tour | Pistes de 2 à 4 joueurs ; les autres regardent la boule de celui qui lance, en direct et en 3D |
+| 🏒 Air hockey en duel | Un contre un, téléphone contre téléphone, premier à 7 (joueur en trop = robot) |
+| 🏓 Le Ping-pong | Duel en direct, angles et smashs, premier à 11 |
+
+Effets partout : confettis, étincelles, feux d'artifice (strike, triple, trou en un…), secousses ; pluie de confettis sur les résultats.
 
 Chaque jeu rapporte des points au **tournoi de la soirée** (10, 8, 6, 5, 4, 3, 2 puis 1 point selon le rang).
 
@@ -65,8 +79,9 @@ Avec Docker : `docker compose up -d --build` → http://127.0.0.1:3017
 
 ## Tests
 
-- `npm test` : 20 joueurs robots jouent aux 19 jeux de bout en bout contre le vrai serveur (mettre `TABLEE_ECHELLE=0.2` pour accélérer les minuteries).
+- `npm test` : 20 joueurs robots jouent aux 40 jeux de bout en bout contre le vrai serveur (mettre `TABLEE_ECHELLE=0.2` pour accélérer les minuteries).
 - `tests/ui/arcade.mjs` : essai des jeux d'arcade (gestes simulés, captures ; `JEU=bowling` pour un seul).
+- `tests/ui/duel.mjs` : deux téléphones face à face (air hockey, ping-pong) ; `tests/ui/bowling-tour.mjs` : une partie de bowling chacun son tour à deux, jusqu'aux résultats.
 - `tests/ui/kart.mjs` : essai du Grand Prix en 3D (gaz, volant, changement de caméra), avec captures.
 - `tests/ui/parcours.mjs` : parcours navigateur (Playwright) avec 4 téléphones et un grand écran ; viser un serveur déjà lancé (variable `BASE`, par défaut http://127.0.0.1:18100/).
 
@@ -79,6 +94,8 @@ Avec Docker : `docker compose up -d --build` → http://127.0.0.1:3017
 - `public/` : l'application (sans outil de construction), `public/jeux/` un module par jeu.
 - `public/outils/circuits.js` : les circuits du Grand Prix, partagés par le serveur et le client.
 - `public/jeux/arcade.js` : moteur commun de la salle d'arcade (écran, toucher, score en direct, petite physique) ; `serveur/jeux/arcade.js` et `arcade-liste.js` côté serveur.
+- `public/jeux/bowling-scene.js` : la piste de bowling en 3D ; `bowling-physique.js` la physique et le score, partagés par les deux bowlings ; `perspective.js` la petite perspective des jeux de foire.
+- Duels : `serveur/jeux/duel.js` (tables de deux, relais) et `public/jeux/duel-reseau.js` (arbitre, envoi, vue retournée). Bowling chacun son tour : `serveur/jeux/bowling-tour.js`.
 - `public/jeux/kart3d.js` : la vue 3D du pilote (Three.js, réduit par `npm run construire` dans `vendor/trois.js`, non versionné).
 
 Voir aussi `DECISIONS.md` et `CHANGELOG.md`.
