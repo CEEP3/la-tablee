@@ -1,40 +1,15 @@
 // Le Bowling : la boule suit le doigt, on la lâche en glissant vers le haut. Une fin de geste en courbe donne de l'effet.
-import { arcade, borner, chocDisques, freiner } from './arcade.js';
+import { arcade, borner } from './arcade.js';
+import { X1, X2, RB, YB, YFAUTE, totalBowling, nouvellesQuilles, remettreQuilles, pasBowling, lancerBoule, dessinerPiste2D } from './bowling-physique.js';
+import { sceneBowling } from './bowling-scene.js';
 
-const X1 = 250; // bords de la piste
-const X2 = 750;
-const RB = 40; // rayon de la boule (assez grosse pour ne pas passer entre deux quilles)
-const RQ = 24; // rayon d'une quille
-const YB = 1560; // position de départ de la boule
-const YFAUTE = 1440;
-const RANGEES = [[0], [-55, 55], [-110, 0, 110], [-165, -55, 55, 165]];
-const ORIGINES = RANGEES.flatMap((r, k) => r.map((dx) => ({ x: 500 + dx, y: 450 - k * 95 })));
-
-export function totalBowling(lancers, n) {
-  let s = 0;
-  let i = 0;
-  for (let f = 0; f < n && i < lancers.length; f++) {
-    const a = lancers[i];
-    const b = lancers[i + 1] ?? 0;
-    const c = lancers[i + 2] ?? 0;
-    if (a === 10) {
-      s += 10 + b + c;
-      i += 1;
-    } else if (a + b === 10) {
-      s += 10 + c;
-      i += 2;
-    } else {
-      s += a + b;
-      i += 2;
-    }
-  }
-  return s;
-}
+export { totalBowling };
 
 export const creer = arcade({
   emoji: '🎳',
   fond: '#2b1b10',
   unite: 'points',
+  trois: true,
   partie(o) {
     const N = Math.max(3, Math.round(5 * o.facteur));
     const lancers = [];
@@ -44,16 +19,30 @@ export const creer = arcade({
     let quilles = [];
     const b = { x: 500, y: YB, vx: 0, vy: 0, r: RB, m: 7, effet: 0, etat: 'pret', gouttiere: false, t: 0 };
     let doigt = null;
-
-    function rack() {
-      quilles = ORIGINES.map((q) => ({ x: q.x, y: q.y, ox: q.x, oy: q.y, vx: 0, vy: 0, r: RQ, m: 1, tombee: false, ang: 0, cetteFois: false }));
+    let xDepart = 500;
+    // Vue 3D « derrière la boule » si le téléphone sait faire, sinon la vue du dessus.
+    let scene = null;
+    let taille = null;
+    if (o.canvas3d) {
+      sceneBowling(o.canvas3d, o.couleur).then((s) => {
+        if (!s) return;
+        scene = s;
+        if (taille) s.redimensionner(taille.W, taille.H);
+      });
     }
+    // Point 3D (x, y du jeu, hauteur h) → coordonnées 2D du dessin, pour poser les étincelles au bon endroit.
+    function ecran(x, y, h = 60) {
+      if (!scene || !taille) return { x, y };
+      const p = scene.projeter(x, y, h);
+      const ech = Math.min(taille.W / 1000, taille.H / o.H);
+      return { x: (p.x * taille.W - (taille.W - 1000 * ech) / 2) / ech, y: (p.y * taille.H - (taille.H - o.H * ech) / 2) / ech };
+    }
+
     function remettre(touteLaRangee) {
-      if (touteLaRangee) rack();
-      else quilles = quilles.filter((q) => !q.tombee).map((q) => ({ ...q, x: q.ox, y: q.oy, vx: 0, vy: 0 }));
+      quilles = remettreQuilles(quilles, touteLaRangee);
       Object.assign(b, { x: 500, y: YB, vx: 0, vy: 0, effet: 0, etat: 'pret', gouttiere: false, t: 0 });
     }
-    rack();
+    quilles = nouvellesQuilles();
     o.info(`Carreau 1/${N}`);
 
     function fin() {
@@ -68,15 +57,19 @@ export const creer = arcade({
       const premier = m.length === 0 || (dernier && (m[m.length - 1] === 'X' || m[m.length - 1] === '/'));
       if (tombees === 10 && premier) {
         symbole = 'X';
-        o.annonce('STRIKE ! 🎳');
-        o.son('fin');
-        o.vibrer([60, 40, 60]);
+        o.feuArtifice(500, 600, 'STRIKE ! 🎳');
+        o.pluie(60);
       } else if (debout === 0) {
         symbole = '/';
         o.annonce('SPARE !');
         o.son('bon');
+        o.confettis(500, 650, 70);
+        o.onde(500, 650, '#3ad1e6', 220);
       } else if (b.gouttiere && !tombees) o.annonce('Gouttière…', 1000);
-      else o.flotter(`${tombees} quille${tombees > 1 ? 's' : ''}`, 500, 600);
+      else {
+        o.flotter(`${tombees} quille${tombees > 1 ? 's' : ''}`, 500, 600);
+        if (tombees >= 7) o.confettis(500, 650, 25, 0.7);
+      }
       m.push(symbole);
       o.fixer(totalBowling(lancers, N));
       // Suite : carreau suivant, deuxième boule, ou boules de bonus au dernier carreau.
@@ -104,173 +97,78 @@ export const creer = arcade({
     }
 
     function etape(dt) {
-      if (b.etat === 'roule') {
-        b.t += dt;
-        const pas = 5;
-        const h = dt / pas;
-        for (let s = 0; s < pas; s++) {
-          if (!b.gouttiere) {
-            if (b.y < 1050) b.vx += b.effet * 700 * h; // la boule « mord » dans la deuxième moitié
-            if (b.x < X1 || b.x > X2) {
-              b.gouttiere = true;
-              b.x = b.x < X1 ? X1 - 25 : X2 + 25;
-              b.vx = 0;
-            }
-          }
-          b.x += b.vx * h;
-          b.y += b.vy * h;
-          for (const q of quilles) {
-            q.x += q.vx * h;
-            q.y += q.vy * h;
-            if (!b.gouttiere && chocDisques(b, q, 0.6)) o.son(q.tombee ? 'clic' : 'pop');
-          }
-          for (let i = 0; i < quilles.length; i++) for (let j = i + 1; j < quilles.length; j++) chocDisques(quilles[i], quilles[j], 0.75);
-          for (const q of quilles) {
-            freiner(q, h, 260, 1.2);
-            if (!q.tombee && (Math.hypot(q.x - q.ox, q.y - q.oy) > 12 || Math.hypot(q.vx, q.vy) > 80)) {
-              q.tombee = true;
-              q.cetteFois = true;
-              q.ang = Math.atan2(q.vy, q.vx);
-            }
-          }
-        }
-        const calme = quilles.every((q) => Math.hypot(q.vx, q.vy) < 15);
-        if ((b.y < 60 && calme) || b.t > 5) fin();
-      }
+      if (
+        b.etat === 'roule' &&
+        pasBowling(b, quilles, dt, (q) => {
+          o.son(q.tombee ? 'clic' : 'pop');
+          const e = ecran(q.x, q.y);
+          o.etincelles(e.x, e.y, '#fff', 10, 500);
+        })
+      )
+        fin();
     }
 
     return {
+      redimensionner(W, H) {
+        taille = { W, H };
+        scene?.redimensionner(W, H);
+      },
+      detruire() {
+        scene?.detruire();
+      },
       bas(p) {
-        if (b.etat !== 'pret' || p.y < YFAUTE - 250) return;
+        if (b.etat !== 'pret' || (!scene && p.y < YFAUTE - 250)) return;
         doigt = p.id;
+        xDepart = b.x;
       },
       bouge(p) {
         if (p.id !== doigt || b.etat !== 'pret') return;
+        if (scene) {
+          // En 3D, on décale la boule en glissant le doigt de côté (n'importe où sur l'écran).
+          b.x = borner(xDepart + (p.x - p.x0) * 0.7, X1 + RB, X2 - RB);
+          return;
+        }
         b.x = borner(p.x, X1 + RB, X2 - RB);
         b.y = borner(p.y, YFAUTE + RB, 1700);
       },
       haut(p) {
         if (p.id !== doigt || b.etat !== 'pret') return;
         doigt = null;
-        if (p.vy > -450) {
+        if (!lancerBoule(b, p)) {
           b.y = YB;
           return;
         }
-        const v = borner(-p.vy * 0.85, 650, 2300);
-        const ang = borner(Math.atan2(p.vx, -p.vy), -0.22, 0.22);
-        b.vx = v * Math.sin(ang);
-        b.vy = -v * Math.cos(ang);
-        // effet : différence entre la direction de la fin du geste et celle du geste entier
-        const c = p.chemin;
-        const milieu = c[Math.floor(c.length * 0.5)] || c[0];
-        const debut = c[0];
-        const dFin = Math.atan2(p.x - milieu.x, -(p.y - milieu.y) || -1);
-        const dTout = Math.atan2(p.x - debut.x, -(p.y - debut.y) || -1);
-        b.effet = borner((dFin - dTout) * 2.2, -1, 1);
-        b.etat = 'roule';
-        b.t = 0;
         o.son('tir');
         o.vibrer(20);
       },
-      dessiner(g) {
-        // Piste en bois
-        const bois = g.createLinearGradient(X1, 0, X2, 0);
-        bois.addColorStop(0, '#d9a066');
-        bois.addColorStop(0.5, '#f0c48a');
-        bois.addColorStop(1, '#d9a066');
-        g.fillStyle = '#1a0f08';
-        g.fillRect(0, 0, 1000, o.H);
-        g.fillStyle = '#3a3a44';
-        g.fillRect(X1 - 50, 100, 50, 1700);
-        g.fillRect(X2, 100, 50, 1700);
-        g.fillStyle = bois;
-        g.fillRect(X1, 100, X2 - X1, 1700);
-        g.strokeStyle = 'rgba(120,70,30,0.25)';
-        g.lineWidth = 2;
-        for (let x = X1 + 25; x < X2; x += 25) {
-          g.beginPath();
-          g.moveTo(x, 100);
-          g.lineTo(x, 1800);
-          g.stroke();
-        }
-        g.fillStyle = '#0b0705';
-        g.fillRect(X1 - 50, 0, X2 - X1 + 100, 100);
-        // Flèches et ligne de faute
-        g.fillStyle = 'rgba(140,40,20,0.7)';
-        for (let i = 0; i < 7; i++) {
-          const x = X1 + 70 + i * 60;
-          const y = 1180 - Math.abs(i - 3) * 30;
-          g.beginPath();
-          g.moveTo(x, y - 22);
-          g.lineTo(x - 10, y + 10);
-          g.lineTo(x + 10, y + 10);
-          g.fill();
-        }
-        g.fillStyle = '#c0392b';
-        g.fillRect(X1, YFAUTE, X2 - X1, 6);
-        // Quilles
-        for (const q of quilles) {
-          g.save();
-          g.translate(q.x, q.y);
-          if (q.tombee) {
-            g.rotate(q.ang);
-            g.fillStyle = 'rgba(0,0,0,0.25)';
-            g.beginPath();
-            g.ellipse(4, 6, 40, 16, 0, 0, Math.PI * 2);
-            g.fill();
-            g.fillStyle = '#eee';
-            g.beginPath();
-            g.ellipse(0, 0, 40, 15, 0, 0, Math.PI * 2);
-            g.fill();
-            g.fillStyle = '#d62828';
-            g.fillRect(10, -14, 8, 28);
-          } else {
-            g.fillStyle = 'rgba(0,0,0,0.3)';
-            g.beginPath();
-            g.arc(5, 7, RQ, 0, Math.PI * 2);
-            g.fill();
-            const r = g.createRadialGradient(-6, -6, 2, 0, 0, RQ);
-            r.addColorStop(0, '#fff');
-            r.addColorStop(1, '#cfcfcf');
-            g.fillStyle = r;
-            g.beginPath();
-            g.arc(0, 0, RQ, 0, Math.PI * 2);
-            g.fill();
-            g.strokeStyle = '#d62828';
-            g.lineWidth = 5;
-            g.beginPath();
-            g.arc(0, 0, RQ - 7, 0, Math.PI * 2);
-            g.stroke();
+      dessiner(g, dt = 1 / 60) {
+        if (scene) {
+          scene.rendre({ b, quilles, dt });
+          if (b.etat === 'pret') {
+            g.fillStyle = 'rgba(0,0,0,0.45)';
+            g.fillRect(150, 1560, 700, 120);
+            g.fillStyle = '#fff';
+            g.font = 'bold 36px system-ui';
+            g.textAlign = 'center';
+            g.fillText('↔ Glisse de côté pour viser', 500, 1605);
+            g.fillText('↑ puis vers le haut pour lancer', 500, 1655);
           }
-          g.restore();
+          feuille(g);
+          return;
         }
-        // Boule
-        if (b.y > -40) {
-          g.fillStyle = 'rgba(0,0,0,0.35)';
-          g.beginPath();
-          g.arc(b.x + 6, b.y + 8, RB, 0, Math.PI * 2);
-          g.fill();
-          const r = g.createRadialGradient(b.x - 12, b.y - 12, 4, b.x, b.y, RB);
-          r.addColorStop(0, '#fff');
-          r.addColorStop(0.25, o.couleur);
-          r.addColorStop(1, '#111');
-          g.fillStyle = r;
-          g.beginPath();
-          g.arc(b.x, b.y, RB, 0, Math.PI * 2);
-          g.fill();
-          g.fillStyle = '#111';
-          for (const [dx, dy] of [[-8, -10], [8, -10], [0, 6]]) {
-            g.beginPath();
-            g.arc(b.x + dx, b.y + dy, 5, 0, Math.PI * 2);
-            g.fill();
-          }
-        }
+        dessinerPiste2D(g, b, quilles, o.H, o.couleur);
         if (b.etat === 'pret') {
           g.fillStyle = 'rgba(255,255,255,0.8)';
           g.font = 'bold 40px system-ui';
           g.textAlign = 'center';
           g.fillText('↑ Glisse vers le haut pour lancer', 500, 1380);
         }
+        feuille(g);
+      },
+      etape,
+    };
+
+    function feuille(g) {
         // Feuille de score
         const l = 1000 / N;
         for (let f = 0; f < N; f++) {
@@ -283,8 +181,6 @@ export const creer = arcade({
           g.font = 'bold 26px system-ui';
           g.fillText(f < carreau || (f === carreau && b.etat === 'attente') ? String(totalBowling(lancers.slice(0), f + 1)) : '', f * l + l / 2, 1775);
         }
-      },
-      etape,
-    };
+    }
   },
 });

@@ -71,15 +71,29 @@ export const creer = arcade({
             const r = pointsFlechette(vol.x - CX, vol.y - CY);
             lancees.push({ x: vol.x, y: vol.y, p: r.p });
             o.ajouter(r.p, vol.x, vol.y - 40, r.p ? `${r.nom}` : 'Raté');
-            if (r.p >= 50 || r.nom.startsWith('TRIPLE')) {
-              o.annonce(r.p >= 50 ? '🎯 En plein dans le mille !' : `🔥 ${r.nom} !`, 1200);
+            o.etincelles(vol.x, vol.y, '#ffd23f', 12, 400);
+            if (r.p >= 50) o.feuArtifice(vol.x, vol.y, '🎯 En plein dans le mille !');
+            else if (r.nom.startsWith('TRIPLE')) {
+              o.confettis(vol.x, vol.y, 60);
+              o.onde(vol.x, vol.y, '#ff4d6d', 200);
+              o.secousse(14);
+              o.annonce(`🔥 ${r.nom} !`, 1200);
+              o.son('bon');
+            } else if (r.nom.startsWith('DOUBLE')) {
+              o.confettis(vol.x, vol.y, 25, 0.7);
               o.son('bon');
             } else o.son(r.p ? 'pop' : 'faux');
             o.vibrer(15);
             vol = null;
             if (lancees.length >= 3) {
               const total = lancees.reduce((s, l) => s + l.p, 0);
-              if (total === 180) o.annonce('💯 CENT QUATRE-VINGTS !!!', 2000);
+              if (total === 180) {
+                o.feuArtifice(500, CY, '💯 CENT QUATRE-VINGTS !!!');
+                o.pluie(200);
+              } else if (total >= 100) {
+                o.pluie(60);
+                o.annonce(`Volée à ${total} !`, 1300);
+              }
               attente = 1.4;
             }
             o.info(`Volée ${volee + 1}/${N} · ${'🎯'.repeat(3 - lancees.length)}`);

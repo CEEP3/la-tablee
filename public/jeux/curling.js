@@ -111,8 +111,11 @@ export const creer = arcade({
           o.fixer(s);
           if (courante && pierres.includes(courante)) {
             const pts = pointsPierre(courante.x, courante.y);
-            if (pts) o.flotter(`+${pts}`, courante.x, courante.y - 60, '#e63946');
-            if (pts === 100) o.annonce('🎯 En plein cœur !');
+            if (pts) {
+              o.flotter(`+${pts}`, courante.x, courante.y - 60, '#e63946');
+              o.confettis(courante.x, courante.y, pts / 2);
+            }
+            if (pts === 100) o.feuArtifice(courante.x, courante.y, '🎯 En plein cœur !');
           }
           courante = null;
           nouvelle();

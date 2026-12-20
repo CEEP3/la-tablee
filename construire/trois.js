@@ -4,5 +4,7 @@ export {
   WebGLRenderer, Scene, PerspectiveCamera, Fog, Color, HemisphereLight, DirectionalLight,
   Group, Mesh, Sprite, SpriteMaterial, MeshLambertMaterial, MeshBasicMaterial,
   BoxGeometry, CylinderGeometry, PlaneGeometry, CircleGeometry, SphereGeometry, ConeGeometry, BufferGeometry, BufferAttribute,
-  CanvasTexture, RepeatWrapping, SRGBColorSpace, DoubleSide, Vector3,
+  CanvasTexture, RepeatWrapping, SRGBColorSpace, DoubleSide, Vector3, Vector2,
+  MeshStandardMaterial, MeshPhongMaterial, LatheGeometry, TorusGeometry, SpotLight, PointLight, AmbientLight,
+  ACESFilmicToneMapping, PCFSoftShadowMap, CapsuleGeometry,
 } from 'three';

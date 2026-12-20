@@ -40,6 +40,7 @@ export const creer = arcade({
       b.vy = vy;
       b.vr = (o.hasard() - 0.5) * 14;
       o.ajouter(10, b.x, b.y);
+      o.etincelles(b.x, b.y + HB / 2, '#fff', 8, 450);
       o.son('clic');
     }
 
@@ -57,7 +58,11 @@ export const creer = arcade({
           for (const v of [trouver(b.r, b.i - 1), trouver(b.r, b.i + 1)]) if (v && !v.tombe && o.hasard() < 0.45) v.delai = 0.08;
         }
       }
-      if (touche) o.vibrer(25);
+      if (touche) {
+        o.vibrer(25);
+        o.secousse(8);
+        o.onde(x, y, '#fff', 110);
+      }
       else o.son('faux');
     }
 
@@ -66,8 +71,7 @@ export const creer = arcade({
       if (restantes === 0) {
         const bonus = 50 + balles * 20;
         o.ajouter(bonus, 500, 600, `Tout chamboulé ! +${bonus}`);
-        o.annonce('💥 TOUT CHAMBOULÉ !');
-        o.son('fin');
+        o.feuArtifice(500, 600, '💥 TOUT CHAMBOULÉ !');
         pause = 1.4;
       } else if (balles <= 0) pause = 1.2;
       o.info(`Manche ${manche + 1}/${N} · ${'⚾'.repeat(balles)}`);

@@ -45,13 +45,20 @@ export const creer = arcade({
         o.son('faux');
       } else if (arret) {
         texte = '🧤 Arrêté !';
+        o.secousse(14);
         o.son('aie');
       } else {
         let pts = 100;
         if (cible && Math.hypot(x - cible.x, y - cible.y) < cible.r + 10) {
           pts += 50;
-          texte = '🎯 BUT EN PLEIN DANS LA CIBLE !';
-        } else texte = '⚽ BUUUT !';
+          texte = '🎯 LUCARNE !';
+          o.feuArtifice(x, y);
+          o.pluie(80);
+        } else {
+          texte = '⚽ BUUUT !';
+          o.confettis(x, y, 60);
+          o.secousse(10);
+        }
         o.ajouter(pts, x, y - 60);
         o.son('bon');
         o.vibrer([40, 30, 40]);

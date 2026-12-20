@@ -122,6 +122,7 @@ export const creer = arcade({
         coups++;
         Object.assign(b, { x: b.sec.x, y: b.sec.y, vx: 0, vy: 0 });
         o.annonce('💦 Plouf ! +1 coup', 1100);
+        o.etincelles(b.x, b.y, '#3a86ff', 20, 400);
         o.son('faux');
       }
       const d = Math.hypot(b.x - t.trou[0], b.y - t.trou[1]);
@@ -133,7 +134,13 @@ export const creer = arcade({
         o.vibrer([40, 30, 40]);
         const points = coups === 1 ? 800 : Math.max(0, (7 - coups) * 100);
         const mot = coups === 1 ? '⛳ TROU EN UN !' : coups === 2 ? 'Birdie !' : coups === 3 ? 'Bien joué !' : 'Dans le trou !';
-        o.annonce(mot, 1400);
+        if (coups === 1) {
+          o.feuArtifice(t.trou[0], t.trou[1], mot);
+          o.pluie(150);
+        } else {
+          o.annonce(mot, 1400);
+          o.confettis(t.trou[0], t.trou[1], coups <= 3 ? 60 : 25);
+        }
         trouSuivant(points);
       } else if (d < RT + 30 && v < 500) {
         // la balle « tombe » vers le trou quand elle passe tout près, doucement
