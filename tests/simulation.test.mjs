@@ -57,10 +57,23 @@ function agir(r, tic) {
   const jeu = (m) => r.envoyer({ t: 'jeu', ...m });
   const dessin = { traits: [{ c: '#ff4f8b', w: 8, p: [100, 100, 500, 500, 900, 120] }] };
   // Salle d'arcade : chaque robot envoie quelques scores, puis termine (un sur cinq oublie, pour tester le chrono).
+  // Bowling chacun son tour : quand c'est son tour, le robot lance (et diffuse un peu de « physique »).
+  if (v.pistes) {
+    const p = v.pistes.find((x) => x.actif === moi);
+    if (v.phase === 'jeu' && p && r.tourBowling !== `${j.id}/${p.tour}`) {
+      r.tourBowling = `${j.id}/${p.tour}`;
+      r.envoyer({ t: 'flux', b: [500, 900, 1, 0], q: Array(40).fill(3) });
+      r.envoyer({ t: 'jeu', a: 'lancer', n: Math.floor(Math.random() * (p.debout + 1)), tour: p.tour });
+      r.envoyer({ t: 'jeu', a: 'lancer', n: 11, tour: p.tour }); // tricheur : doit être refusé
+    }
+    return;
+  }
   if (j.vue.joueurs && j.vue.graine !== undefined) {
     if (v.phase === 'jeu' && tic && !r.arcadeFini) {
       r.as = (r.as || 0) + Math.floor(Math.random() * 30);
-      r.envoyer({ t: 'jeu', a: 'score', s: r.as });
+      r.envoyer({ t: 'jeu', a: 'score', s: r.as, autre: Math.floor(r.as / 2) });
+      // duels : état de la table et raquette envoyés au téléphone d'en face (avec des valeurs farfelues)
+      if (v.tables) r.envoyer({ t: 'flux', e: [500, 900, 'x', null, 1e9], m: [1, 2, 3, 4, 5, 6], ev: 'c'.repeat(50) });
       if (Math.random() < 0.15 && moi.charCodeAt(moi.length - 1) % 5) {
         r.arcadeFini = j.id;
         r.envoyer({ t: 'jeu', a: 'score', s: r.as + 1e9, fini: true }); // score absurde : doit être plafonné
