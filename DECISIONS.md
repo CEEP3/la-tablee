@@ -15,5 +15,8 @@ Tout public par défaut. « Entre potes » et « Soirée 18+ » ajoutent environ
 ## Port et déploiement
 Conteneur sur `127.0.0.1:3017` (le conteneur écoute sur 8080), servi sous `/la-tablee/` par le Caddy du socle. Toutes les adresses de l'application sont relatives pour fonctionner sous ce préfixe.
 
+## Grand Prix en 3D (Three.js)
+Demande du patron humain : une vraie course vue de derrière le kart (ou dans le kart), volant à gauche, pédales et objet à droite. La vue 3D utilise Three.js, réduit aux morceaux utiles par esbuild au moment de construire l'image (environ 140 Ko compressés), plutôt qu'un moteur maison. Le serveur compresse les fichiers (gzip). La physique et le réseau n'ont pas changé : la 3D ne fait que dessiner. Si le téléphone ne sait pas faire de 3D, on garde la vue du dessus. Le grand écran garde la vue du dessus (on y voit toute la course).
+
 ## Ce qui est reporté
 Les Enchères, Le Duel, la Course d'obstacles (bille à incliner), les équipes pour d'autres jeux que le mime.
