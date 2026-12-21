@@ -149,6 +149,7 @@ export class Salon {
     this.tournoi = new Map();
     this.nbJeux = 0;
     this.joues = [];
+    this.vus = new Map(); // contenus déjà sortis dans la soirée, pour ne pas les reposer
     this.compteur = 0;
     this.aDiffuser = false;
     this.ferme = false;
@@ -382,7 +383,7 @@ export class Salon {
       estHote: (id) => id === salon.hote,
       maintenant: () => Date.now(),
       echelle: (ms) => ms * ECHELLE,
-      tirer: (cle, n) => tirer(cle, salon.ambiance, n),
+      tirer: (cle, n) => tirer(cle, salon.ambiance, n, salon.vus),
       apres(ms, fn) {
         const t = setTimeout(() => {
           minuteries.delete(t);
