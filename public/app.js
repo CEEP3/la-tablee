@@ -20,7 +20,9 @@ const S = {
   ecran: false,
   catalogue: [],
   connecte: false,
-  enAttente: null, // message à envoyer dès la connexion
+  enAttente: null, // demande d'entrée (créer, rejoindre, écran) à envoyer dès la connexion
+  aRejouer: [], // gestes faits pendant une coupure, renvoyés une fois la place reprise
+  dernierPong: 0,
   essais: 0,
   meilleurAllerRetour: Infinity,
   jeu: null, // { id, instance, racine }
@@ -58,7 +60,9 @@ function connecter() {
   const ws = new WebSocket(urlServeur());
   S.ws = ws;
   ws.onopen = () => {
+    if (S.ws !== ws) return ws.close();
     S.connecte = true;
+    S.dernierPong = performance.now();
     S.essais = 0;
     bandeau(null);
     const memo = salonMemorise();
@@ -69,10 +73,10 @@ function connecter() {
     else if (memo?.jeton) ws.send(JSON.stringify({ t: 'rejoindre', code: memo.code, jeton: memo.jeton, pseudo: profil.pseudo, emoji: profil.emoji }));
     ping();
   };
-  ws.onmessage = (ev) => recevoir(JSON.parse(ev.data));
+  ws.onmessage = (ev) => S.ws === ws && recevoir(JSON.parse(ev.data));
   ws.onclose = () => {
-    S.connecte = false;
     if (S.ws !== ws) return;
+    S.connecte = false;
     S.essais++;
     const delai = Math.min(8000, 500 * 2 ** Math.min(S.essais, 4));
     if (S.etat || S.essais > 2)
@@ -84,19 +88,43 @@ function connecter() {
 function envoyer(m) {
   if (S.ws?.readyState === 1) S.ws.send(JSON.stringify(m));
   else {
-    S.enAttente = m;
+    // Coupure : à la reconnexion, on reprend d'abord sa place dans le salon. Les gestes du jeu attendent
+    // quelques secondes ; les positions en direct (flux) seraient périmées, on les oublie.
+    if (['creer', 'rejoindre', 'ecran'].includes(m.t)) S.enAttente = m;
+    else if (m.t !== 'flux') S.aRejouer.push({ m, quand: performance.now() });
     connecter();
   }
+}
+
+function rejouerGestes() {
+  const gestes = S.aRejouer.filter((g) => performance.now() - g.quand < 8000);
+  S.aRejouer = [];
+  for (const g of gestes) envoyer(g.m);
+}
+
+// Connexion morte sans prévenir (changement de réseau, sortie de veille) : on en ouvre une autre.
+function verifierConnexion() {
+  const ws = S.ws;
+  if (ws?.readyState !== 1 || performance.now() - S.dernierPong < 20000) return;
+  S.ws = null;
+  S.connecte = false;
+  ws.close();
+  bandeau('Connexion perdue, on se reconnecte…');
+  connecter();
 }
 
 function ping() {
   if (S.ws?.readyState === 1) S.ws.send(JSON.stringify({ t: 'ping', e: performance.now() }));
 }
-setInterval(ping, 8000);
+setInterval(() => {
+  verifierConnexion();
+  ping();
+}, 8000);
 
 function recevoir(m) {
   switch (m.t) {
     case 'pong': {
+      S.dernierPong = performance.now();
       const allerRetour = performance.now() - m.e;
       if (allerRetour <= S.meilleurAllerRetour * 1.5) {
         S.meilleurAllerRetour = Math.min(S.meilleurAllerRetour, allerRetour);
@@ -110,6 +138,7 @@ function recevoir(m) {
       S.ecran = !!m.ecran;
       if (!m.ecran) localStorage.setItem('tablee:salon', JSON.stringify({ code: m.code, jeton: m.jeton }));
       history.replaceState(null, '', location.pathname + (m.ecran ? `?ecran=${m.code}` : `?c=${m.code}`));
+      rejouerGestes();
       return;
     case 'etat':
       S.etat = m;
@@ -202,8 +231,32 @@ function api() {
 
 // ——— Écrans ———
 
+// Pendant un jeu (et sur le grand écran), l'écran de l'appareil ne se met pas en veille.
+let veille = null;
+let veilleDemandee = false;
+async function gererVeille() {
+  const phase = S.etat?.salon.phase;
+  const garder = !!S.etat && (S.ecran || phase === 'jeu' || phase === 'resultats') && document.visibilityState === 'visible';
+  if (garder && !veille && !veilleDemandee && navigator.wakeLock) {
+    veilleDemandee = true;
+    try {
+      const v = await navigator.wakeLock.request('screen');
+      veille = v;
+      v.addEventListener('release', () => veille === v && (veille = null));
+    } catch {
+      // refusé (batterie faible) : tant pis
+    }
+    veilleDemandee = false;
+  } else if (!garder && veille) {
+    const v = veille;
+    veille = null;
+    v.release().catch(() => {});
+  }
+}
+
 function rendre() {
   const e = S.etat;
+  gererVeille();
   if (!e) return ecranAccueil();
   const s = e.salon;
   if (s.phase === 'jeu' && e.jeu) return ecranJeu();
@@ -790,7 +843,17 @@ async function demarrer() {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && (!S.ws || S.ws.readyState > 1)) connecter();
+  gererVeille();
+  if (document.visibilityState !== 'visible') return;
+  if (!S.ws || S.ws.readyState > 1) return connecter();
+  // Retour de veille : on vérifie que la connexion répond encore, sinon on la refait vite.
+  const avant = S.dernierPong;
+  ping();
+  setTimeout(() => {
+    if (S.dernierPong !== avant) return;
+    S.dernierPong = -Infinity;
+    verifierConnexion();
+  }, 4000);
 });
 
 demarrer();

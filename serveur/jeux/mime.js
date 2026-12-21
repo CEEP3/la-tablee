@@ -16,12 +16,13 @@ export function creer(ctx) {
   const melange = melanger(ctx.participants);
   const equipes = [melange.filter((_, i) => i % 2 === 0), melange.filter((_, i) => i % 2 === 1)];
   const toursParEquipe = Number(ctx.options.tours) || 3;
-  const mots = ctx.tirer('mime', 200);
+  const mots = [];
   const e = { t: -1, phase: 'pret', fin: null, mimeur: null, equipe: 0, mot: null, trouves: [], passes: [], totaux: [0, 0], k: 0, minuterie: null };
   const phase = minuteur(ctx, e);
 
   function motSuivant() {
-    e.mot = mots[e.k++ % mots.length];
+    if (e.k >= mots.length) mots.push(...ctx.tirer('mime', 5));
+    e.mot = mots[e.k++];
   }
 
   function suivante() {

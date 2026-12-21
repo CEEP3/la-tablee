@@ -1,5 +1,12 @@
 # Journal des changements
 
+## Prêt pour les soirées — 21/12/2026
+- Une coupure de réseau en pleine partie n'éjecte plus du salon : le joueur reprend sa place et ses points.
+- Connexion morte (sortie de veille, passage du wifi à la 4G) repérée et refaite toute seule.
+- L'écran ne se met plus en veille pendant un jeu (si le téléphone le permet).
+- Questions, mots et phrases : pas de répétition dans la soirée tant qu'il en reste de nouveaux.
+- Choix de l'emoji : plus rien ne dépasse sur les petits téléphones.
+
 ## Arcade 2 — 20/12/2026
 - Bowling en 3D, vu de derrière la boule (vue du dessus gardée si le téléphone ne sait pas faire de 3D).
 - Flipper redessiné : plateau illustré, rails chromés, champignons en relief, guirlande et jeux de lumière, inserts qui s'allument, bille chromée avec traînée.
