@@ -7,6 +7,7 @@ import { texte } from './jeux/outils.js';
 export const ECHELLE = Number(process.env.TABLEE_ECHELLE) || 1; // < 1 pour accélérer les minuteries (tests)
 const MAX_JOUEURS = 20;
 const MAX_SALONS = 200;
+const ABSENCE_COURTE = 25_000; // un joueur coupé depuis moins longtemps est quand même inscrit au jeu suivant
 const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const COULEURS = [
   '#ff4f8b', '#ffd23f', '#3ad1e6', '#42d77d', '#a66cff', '#ff8c42', '#4f7cff', '#f25f5c', '#2ec4b6', '#e9c46a',
@@ -354,6 +355,12 @@ export class Salon {
     return [...this.joueurs.values()].filter((j) => j.connecte).map((j) => j.id);
   }
 
+  // Ceux qui sont là, et ceux dont le téléphone vient de décrocher (écran éteint, réseau) : ils ne ratent pas la manche.
+  participantsPossibles() {
+    const limite = Date.now() - ABSENCE_COURTE;
+    return [...this.joueurs.values()].filter((j) => j.connecte || j.parti > limite).map((j) => j.id);
+  }
+
   lancer(jeuId, options, ws) {
     if (this.phase === 'jeu') return;
     if (jeuId === 'surprise') {
@@ -366,8 +373,8 @@ export class Salon {
     }
     const def = JEUX[jeuId];
     if (!def) return;
-    const participants = this.connectes();
-    if (participants.length < def.infos.min) {
+    const participants = this.participantsPossibles();
+    if (this.connectes().length < def.infos.min) {
       return envoyer(ws, { t: 'erreur', message: `Il faut au moins ${def.infos.min} joueurs pour ${def.infos.nom}.` });
     }
     const salon = this;
