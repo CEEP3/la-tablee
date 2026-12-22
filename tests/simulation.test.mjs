@@ -219,6 +219,15 @@ test(`${NB} robots jouent à tous les jeux`, { timeout: 600_000 }, async () => {
     assert.equal(j.points, points);
     retour.ws.close();
 
+    // Un téléphone qui décroche juste avant le départ joue quand même ; il retrouve la partie en revenant.
+    await pause(150);
+    assert.equal(hote.etat.salon.joueurs.find((x) => x.id === r.id).connecte, false);
+    hote.envoyer({ t: 'lancer', jeu: 'quiz', options: {} });
+    while (hote.etat.salon.phase !== 'jeu') await pause(10);
+    assert.ok(hote.etat.jeu.participants.includes(r.id), 'inscrit malgré la coupure');
+    while (hote.etat.salon.phase !== 'resultats') await pause(20);
+    assert.equal(hote.etat.salon.resultat.classement.length, NB, 'classé avec les autres');
+
     // Salon plein : un 21e joueur est refusé poliment… sauf s'il prend la place d'un joueur parti.
     const refus = await new Promise((ok) => {
       const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
